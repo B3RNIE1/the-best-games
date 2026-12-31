@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEON DUOLINGO | THE BEST GAMES</title>
+    <link rel="preconnect" href="https://googleapis.com">
+    <link rel="preconnect" href="https://gstatic.com" crossorigin>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <style>
+        :root {
+            --bg-black: #030105;
+            --neon-purple: #b026ff;
+            --owl-green: #58cc02;
+            --owl-glow: #89e219;
+            --card-bg: rgba(18, 7, 29, 0.9);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-black);
+            color: #ffffff;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 16px;
+        }
+
+        /* Top Navigation & Stats */
+        .top-bar {
+            width: 100%;
+            max-width: 780px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid rgba(176, 38, 255, 0.35);
+            margin-bottom: 18px;
+        }
+
+        .btn {
+            text-decoration: none;
+            color: #e0aaff;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 8px 14px;
+            border-radius: 10px;
+            border: 1px solid rgba(176, 38, 255, 0.55);
+            background: var(--card-bg);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn:hover {
+            color: #fff;
+            border-color: #fff;
+            box-shadow: 0 0 16px rgba(224, 170, 255, 0.8);
+        }
+
+        select {
+            background: #12071d;
+            color: #fff;
+            border: 1px solid var(--owl-green);
+            padding: 7px 12px;
+            border-radius: 10px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.76rem;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .hud-badges {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.82rem;
+            font-weight: 800;
+        }
+
+        .badge-item {
+            padding: 6px 12px;
+            border-radius: 10px;
+            background: rgba(18, 7, 29, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        /* Progress Bar Row */
+        .progress-row {
+            width: 100%;
+            max-width: 720px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 22px;
+        }
+
+        .prog-track {
+            flex: 1;
+            height: 16px;
+            background: rgba(255, 255, 255, 0.12);
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid rgba(176, 38, 255, 0.4);
+        }
+
+        .prog-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--owl-green), var(--owl-glow));
+            box-shadow: 0 0 14px var(--owl-green);
+            transition: width 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .hearts-box {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            font-size: 1rem;
+            color: #ff2a55;
+            text-shadow: 0 0 10px rgba(255, 42, 85, 0.6);
+        }
+
+        /* Main Lesson Card */
+        .lesson-card {
+            width: 100%;
+            max-width: 720px;
+            background: var(--card-bg);
+            border: 2px solid #b026ff;
+            border-radius: 18px;
+            padding: 26px;
+            box-shadow: 0 0 35px rgba(176, 38, 255, 0.35);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .prompt-type {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.78rem;
+            letter-spacing: 2px;
+            color: #cfa8ff;
+        }
+
+        /* Owl Mascot + Speech Bubble */
+        .owl-row {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .owl-avatar {
+            width: 68px;
+            height: 68px;
+            border-radius: 20px;
+            background: linear-gradient(145deg, #58cc02, #3e9600);
+            border: 2px solid #a8ff60;
+            box-shadow: 0 0 22px rgba(88, 204, 2, 0.55);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.3rem;
+            flex-shrink: 0;
+            transition: transform 0.2s ease;
+        }
+
+        .owl-avatar.bounce {
+            transform: scale(1.12) rotate(-5deg);
+        }
+
+        .speech-bubble {
+            flex: 1;
+            background: rgba(10, 3, 18, 0.9);
+            border: 2px solid rgba(224, 170, 255, 0.45);
+            border-radius: 14px;
+            padding: 14px 18px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .audio-btn {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            border: 1px solid #00e5ff;
+            background: rgba(0, 229, 255, 0.15);
+            color: #00e5ff;
+            font-size: 1.2rem;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: 0.15s;
+        }
+
+        .audio-btn:hover {
+            background: #00e5ff;
+            color: #030105;
+        }
+
+        .phrase-text {
+            font-size: 1.28rem;
+            font-weight: 800;
+            color: #ffffff;
+        }
+
+        /* Word Bank Answer Area */
+        .answer-line {
+            min-height: 58px;
+            border-bottom: 2px solid rgba(176, 38, 255, 0.5);
+            border-top: 1px solid rgba(176, 38, 255, 0.25);
+            padding: 10px 6px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .word-bank {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 6px;
+        }
+
+        .word-tile {
+            padding: 10px 16px;
+            border-radius: 12px;
+            border: 2px solid rgba(224, 170, 255, 0.45);
+            border-bottom-width: 4px;
+            background: #1a0b2e;
+            color: #ffffff;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.1s ease, border-color 0.15s ease;
+        }
+
+        .word-tile:hover:not(.used) {
+            border-color: #00e5ff;
+            transform: translateY(-2px);
+        }
+
+        .word-tile.used {
+            opacity: 0.22;
+            pointer-events: none;
+        }
+
+        /* Multiple Choice Options */
+        .mc-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .mc-option {
+            padding: 14px 18px;
+            border-radius: 12px;
+            border: 2px solid rgba(224, 170, 255, 0.35);
+            border-bottom-width: 4px;
+            background: #160826;
+            color: #ffffff;
+            font-size: 1.02rem;
+            font-weight: 700;
+            text-align: left;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: 0.15s;
+        }
+
+        .mc-option:hover {
+            border-color: #e0aaff;
+        }
+
+        .mc-option.selected {
+            border-color: #00e5ff;
+            background: rgba(0, 229, 255, 0.15);
+            color: #00e5ff;
+        }
+
+        .mc-num {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.78rem;
+        }
+
+        /* Bottom Check / Feedback Footer */
+        .footer-bar {
+            width: 100%;
+            max-width: 720px;
+            margin-top: 18px;
+            padding: 16px 20px;
+            border-radius: 16px;
+            background: rgba(14, 5, 24, 0.95);
+            border: 2px solid rgba(176, 38, 255, 0.4);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .footer-bar.correct {
+            border-color: var(--owl-green);
+            background: rgba(20, 48, 8, 0.95);
+        }
+
+        .footer-bar.wrong {
+            border-color: #ff2a55;
+            background: rgba(54, 10, 22, 0.95);
+        }
+
+        .feedback-msg {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.92rem;
+            font-weight: 800;
+        }
+
+        .action-btn {
+            padding: 12px 28px;
+            border-radius: 12px;
+            border: none;
+            border-bottom: 4px solid #3c8c00;
+            background: var(--owl-green);
+            color: #050d00;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: transform 0.1s ease;
+        }
+
+        .action-btn:hover {
+            background: var(--owl-glow);
+        }
+
+        .action-btn:active {
+            transform: translateY(2px);
+        }
+
+        .action-btn.wrong-btn {
+            background: #ff2a55;
+            border-bottom-color: #a30022;
+            color: #ffffff;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">
+        <a href="index.html" class="btn">← BACK TO HUB</a>
+        <select id="lang-select">
+            <option value="spanish">🇪🇸 Spanish</option>
+            <option value="french">🇫🇷 French</option>
+            <option value="japanese">🇯🇵 Japanese</option>
+        </select>
+        <div class="hud-badges">
+            <div class="badge-item" style="color:#ff9100;">🔥 <span id="streak-val">1</span> DAY</div>
+            <div class="badge-item" style="color:#ffd700;">⚡ <span id="xp-val">0</span> XP</div>
+            <div class="badge-item" style="color:#00e5ff;" id="league-val">BRONZE</div>
+        </div>
+    </div>
+
+    <div class="progress-row">
+        <div class="prog-track">
+            <div class="prog-fill" id="prog-fill"></div>
+        </div>
+        <div class="hearts-box" id="hearts-box">❤❤❤❤❤</div>
+    </div>
+
+    <div class="lesson-card" id="lesson-card">
+        <div class="prompt-type" id="prompt-type">TRANSLATE THIS SENTENCE</div>
+
+        <div class="owl-row">
+            <div class="owl-avatar" id="owl">🦉</div>
+            <div class="speech-bubble">
+                <button class="audio-btn" id="speak-btn" title="Listen">🔊</button>
+                <div class="phrase-text" id="phrase-text">Hola, buenos días</div>
+            </div>
+        </div>
+
+        <div id="interactive-area"></div>
+    </div>
+
+    <div class="footer-bar" id="footer-bar">
+        <div class="feedback-msg" id="feedback-msg" style="color:#cfa8ff;">Build or pick the correct translation!</div>
+        <button class="action-btn" id="check-btn">CHECK</button>
+    </div>
+
+<script>
+// --- SOUND EFFECTS & SPEECH ---
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playSFX(type) {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+    if (type === 'good') {
+        [587.33, 880].forEach((f, i) => {
+            const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.type = 'sine'; o.connect(g); g.connect(audioCtx.destination);
+            o.frequency.setValueAtTime(f, now + i * 0.08);
+            g.gain.setValueAtTime(0.11, now + i * 0.08);
+            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.3);
+            o.start(now + i * 0.08); o.stop(now + i * 0.08 + 0.3);
+        });
+    } else if (type === 'bad') {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = 'sawtooth'; o.connect(g); g.connect(audioCtx.destination);
+        o.frequency.setValueAtTime(160, now); o.frequency.linearRampToValueAtTime(95, now + 0.28);
+        g.gain.setValueAtTime(0.12, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        o.start(now); o.stop(now + 0.3);
+    } else if (type === 'complete') {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+            const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.type = 'triangle'; o.connect(g); g.connect(audioCtx.destination);
+            o.frequency.setValueAtTime(f, now + i * 0.09);
+            g.gain.setValueAtTime(0.11, now + i * 0.09);
+            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.38);
+            o.start(now + i * 0.09); o.stop(now + i * 0.09 + 0.38);
+        });
+    }
+}
+
+function speakPhrase(text, langCode) {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = langCode;
+    utter.rate = 0.92;
+    window.speechSynthesis.speak(utter);
+}
+
+// --- COURSES DATABASE ---
+const COURSES = {
+    spanish: {
+        voice: 'es-ES',
+        questions: [
+            { type: 'wordbank', prompt: 'TRANSLATE TO ENGLISH', phrase: 'Yo como una manzana', answer: ['I', 'eat', 'an', 'apple'], extra: ['drink', 'bread', 'she', 'water'] },
+            { type: 'mc', prompt: 'SELECT THE CORRECT MEANING', phrase: 'Muchas gracias, amigo', options: ['Thank you very much, friend', 'Good night, brother', 'Where is the train?'], correct: 0 },
+            { type: 'wordbank', prompt: 'TRANSLATE TO SPANISH', phrase: 'The cat drinks milk', answer: ['El', 'gato', 'bebe', 'leche'], extra: ['perro', 'come', 'agua', 'La'] },
+            { type: 'mc', prompt: 'WHAT DOES THIS MEAN?', phrase: '¿Dónde está la biblioteca?', options: ['How much does it cost?', 'Where is the library?', 'I like this music'], correct: 1 },
+            { type: 'wordbank', prompt: 'TRANSLATE TO ENGLISH', phrase: 'Nosotros vamos a la playa', answer: ['We', 'go', 'to', 'the', 'beach'], extra: ['they', 'mountain', 'from', 'eat'] },
+            { type: 'mc', prompt: 'SELECT THE CORRECT TRANSLATION', phrase: 'Buenos días, ¿cómo estás?', options: ['Goodbye, see you tomorrow', 'Good morning, how are you?', 'My name is Carlos'], correct: 1 },
+            { type: 'wordbank', prompt: 'TRANSLATE TO SPANISH', phrase: 'I want coffee with sugar', answer: ['Quiero', 'café', 'con', 'azúcar'], extra: ['té', 'sin', 'pan', 'Tienes'] }
+        ]
+    },
+    french: {
+        voice: 'fr-FR',
+        questions: [
+            { type: 'wordbank', prompt: 'TRANSLATE TO ENGLISH', phrase: 'Je mange un croissant', answer: ['I', 'eat', 'a', 'croissant'], extra: ['drink', 'cheese', 'we', 'the'] },
+            { type: 'mc', prompt: 'SELECT THE CORRECT MEANING', phrase: 'Bonjour, comment ça va ?', options: ['Good evening, good luck', 'Hello, how is it going?', 'Where is the hotel?'], correct: 1 },
+            { type: 'wordbank', prompt: 'TRANSLATE TO FRENCH', phrase: 'The dog is very big', answer: ['Le', 'chien', 'est', 'très', 'grand'], extra: ['chat', 'petit', 'La', 'sont'] },
+            { type: 'mc', prompt: 'WHAT DOES THIS MEAN?', phrase: 'Merci beaucoup pour votre aide', options: ['Thank you very much for your help', 'I would like the bill please', 'See you next week'], correct: 0 },
+            { type: 'wordbank', prompt: 'TRANSLATE TO ENGLISH', phrase: 'Nous aimons la musique', answer: ['We', 'love', 'the', 'music'], extra: ['hate', 'they', 'book', 'a'] },
+            { type: 'mc', prompt: 'SELECT THE CORRECT TRANSLATION', phrase: 'Où est la gare ?', options: ['What time is it?', 'Where is the train station?', 'I am hungry'], correct: 1 },
+            { type: 'wordbank', prompt: 'TRANSLATE TO FRENCH', phrase: 'I drink cold water', answer: ['Je', 'bois', 'de', "l'eau", 'froide'], extra: ['mange', 'chaude', 'du', 'lait'] }
+        ]
+    },
+    japanese: {
+        voice: 'ja-JP',
+        questions: [
+            { type: 'wordbank', prompt: 'TRANSLATE TO ENGLISH', phrase: 'Konnichiwa, genki desu ka', speak: 'こんにちは、元気ですか', answer: ['Hello,', 'how', 'are', 'you?'], extra: ['Goodbye', 'thank', 'what', 'name'] },
+            { type: 'mc', prompt: 'SELECT THE CORRECT MEANING', phrase: 'Arigatou gozaimasu', speak: 'ありがとうございます', options: ['Excuse me / Sorry', 'Thank you very much', 'Good morning'], correct: 1 },
+            { type: 'wordbank', prompt: 'TRANSLATE TO ENGLISH', phrase: 'Watashi wa sushi o tabemasu', speak: '私は寿司を食べます', answer: ['I', 'eat', 'sushi'], extra: ['drink', 'water', 'you', 'fish'] },
+            { type: 'mc', prompt: 'WHAT DOES THIS MEAN?', phrase: 'Eki wa doko desu ka', speak: '駅はどこですか', options: ['Where is the train station?', 'How much is this?', 'I love Japan'], correct: 0 },
+            { type: 'wordbank', prompt: 'TRANSLATE TO ENGLISH', phrase: 'Kore wa oishii ramen desu', speak: 'これは美味しいラーメンです', answer: ['This', 'is', 'delicious', 'ramen'], extra: ['that', 'bad', 'tea', 'cold'] },
+            { type: 'mc', prompt: 'SELECT THE CORRECT MEANING', phrase: 'Ohayou gozaimasu', speak: 'おはようございます', options: ['Good night', 'Good morning', 'See you later'], correct: 1 },
+            { type: 'wordbank', prompt: 'TRANSLATE TO ENGLISH', phrase: 'Mizu o kudasai', speak: '水をください', answer: ['Water,', 'please'], extra: ['Coffee', 'thanks', 'no', 'more'] }
+        ]
+    }
+};
+
+// --- STATE ---
+let lang = 'spanish';
+let lessonQueue = [];
+let qIdx = 0;
+let hearts = 5;
+let xp = parseInt(localStorage.getItem('tbg_duo_xp') || '0');
+let streak = parseInt(localStorage.getItem('tbg_duo_streak') || '1');
+let selectedWords = [];
+let selectedMC = -1;
+let checkedState = false; // false = waiting for CHECK, true = waiting for CONTINUE
+
+const langSelect = document.getElementById('lang-select');
+const areaEl = document.getElementById('interactive-area');
+const checkBtn = document.getElementById('check-btn');
+const footerBar = document.getElementById('footer-bar');
+const feedbackMsg = document.getElementById('feedback-msg');
+const owlEl = document.getElementById('owl');
+
+function updateHUD() {
+    document.getElementById('xp-val').textContent = xp;
+    document.getElementById('streak-val').textContent = streak;
+    document.getElementById('hearts-box').textContent = '❤'.repeat(hearts) + '🖤'.repeat(5 - hearts);
+
+    let league = 'BRONZE LEAGUE';
+    if (xp >= 500) league = 'DIAMOND LEAGUE';
+    else if (xp >= 250) league = 'GOLD LEAGUE';
+    else if (xp >= 100) league = 'SILVER LEAGUE';
+    document.getElementById('league-val').textContent = league;
+
+    const pct = (qIdx / lessonQueue.length) * 100;
+    document.getElementById('prog-fill').style.width = `${pct}%`;
+}
+
+function startLesson() {
+    const course = COURSES[lang];
+    lessonQueue = [...course.questions].sort(() => Math.random() - 0.5).slice(0, 6);
+    qIdx = 0;
+    hearts = 5;
+    loadQuestion();
+}
+
+function loadQuestion() {
+    checkedState = false;
+    selectedWords = [];
+    selectedMC = -1;
+
+    footerBar.className = 'footer-bar';
+    feedbackMsg.textContent = 'Build or pick the correct translation!';
+    feedbackMsg.style.color = '#cfa8ff';
+    checkBtn.textContent = 'CHECK';
+    checkBtn.className = 'action-btn';
+
+    updateHUD();
+
+    const q = lessonQueue[qIdx];
+    const course = COURSES[lang];
+
+    document.getElementById('prompt-type').textContent = q.prompt;
+    document.getElementById('phrase-text').textContent = q.phrase;
+
+    const audioTarget = q.speak || q.phrase;
+    const isEnglishPrompt = q.prompt.includes('TO SPANISH') || q.prompt.includes('TO FRENCH');
+    document.getElementById('speak-btn').onclick = () => {
+        speakPhrase(audioTarget, isEnglishPrompt ? 'en-US' : course.voice);
+    };
+    speakPhrase(audioTarget, isEnglishPrompt ? 'en-US' : course.voice);
+
+    areaEl.innerHTML = '';
+
+    if (q.type === 'wordbank') {
+        const answerLine = document.createElement('div');
+        answerLine.className = 'answer-line';
+        answerLine.id = 'answer-line';
+
+        const bank = document.createElement('div');
+        bank.className = 'word-bank';
+        bank.id = 'word-bank';
+
+        const allTiles = [...q.answer, ...q.extra].sort(() => Math.random() - 0.5);
+        allTiles.forEach((word, idx) => {
+            const btn = document.createElement('button');
+            btn.className = 'word-tile';
+            btn.textContent = word;
+            btn.dataset.idx = idx;
+            btn.onclick = () => {
+                if (checkedState) return;
+                btn.classList.add('used');
+                selectedWords.push({ word, idx });
+                renderSelectedWords();
+            };
+            bank.appendChild(btn);
+        });
+
+        areaEl.appendChild(answerLine);
+        areaEl.appendChild(bank);
+    } else {
+        const grid = document.createElement('div');
+        grid.className = 'mc-grid';
+        q.options.forEach((opt, idx) => {
+            const btn = document.createElement('button');
+            btn.className = 'mc-option';
+            btn.innerHTML = `<span class="mc-num">${idx + 1}</span><span>${opt}</span>`;
+            btn.onclick = () => {
+                if (checkedState) return;
+                selectedMC = idx;
+                document.querySelectorAll('.mc-option').forEach((el, i) => el.classList.toggle('selected', i === idx));
+            };
+            grid.appendChild(btn);
+        });
+        areaEl.appendChild(grid);
+    }
+}
+
+function renderSelectedWords() {
+    const line = document.getElementById('answer-line');
+    if (!line) return;
+    line.innerHTML = '';
+    selectedWords.forEach((item, pos) => {
+        const tile = document.createElement('button');
+        tile.className = 'word-tile';
+        tile.textContent = item.word;
+        tile.onclick = () => {
+            if (checkedState) return;
+            selectedWords.splice(pos, 1);
+            const bankBtn = document.querySelector(`.word-tile[data-idx="${item.idx}"]`);
+            if (bankBtn) bankBtn.classList.remove('used');
+            renderSelectedWords();
+        };
+        line.appendChild(tile);
+    });
+}
+
+function bounceOwl(emoji) {
+    owlEl.textContent = emoji;
+    owlEl.classList.remove('bounce');
+    void owlEl.offsetWidth;
+    owlEl.classList.add('bounce');
+}
+
+checkBtn.onclick = () => {
+    // If lesson ended (Complete or Out of Hearts), restart
+    if (qIdx >= lessonQueue.length || hearts <= 0) {
+        startLesson();
+        return;
+    }
+
+    if (!checkedState) {
+        const q = lessonQueue[qIdx];
+        let isCorrect = false;
+        let correctText = '';
+
+        if (q.type === 'wordbank') {
+            if (selectedWords.length === 0) return;
+            const userStr = selectedWords.map(s => s.word).join(' ');
+            correctText = q.answer.join(' ');
+            isCorrect = (userStr.toLowerCase() === correctText.toLowerCase());
+        } else {
+            if (selectedMC === -1) return;
+            correctText = q.options[q.correct];
+            isCorrect = (selectedMC === q.correct);
+        }
+
+        checkedState = true;
+        checkBtn.textContent = 'CONTINUE';
+
+        if (isCorrect) {
+            xp += 15;
+            localStorage.setItem('tbg_duo_xp', xp);
+            playSFX('good');
+            bounceOwl('🥳');
+            footerBar.className = 'footer-bar correct';
+            feedbackMsg.textContent = '✓ GREAT JOB! +15 XP';
+            feedbackMsg.style.color = '#89e219';
+        } else {
+            hearts--;
+            playSFX('bad');
+            bounceOwl('😱');
+            footerBar.className = 'footer-bar wrong';
+            checkBtn.className = 'action-btn wrong-btn';
+            feedbackMsg.textContent = `✕ CORRECT ANSWER: ${correctText}`;
+            feedbackMsg.style.color = '#ff758f';
+        }
+        updateHUD();
+    } else {
+        // Advance to next question
+        if (hearts <= 0) {
+            document.getElementById('prompt-type').textContent = 'OUT OF HEARTS!';
+            document.getElementById('phrase-text').textContent = 'The Owl is watching... Try the lesson again!';
+            areaEl.innerHTML = '';
+            checkBtn.textContent = 'TRY AGAIN';
+            return;
+        }
+
+        qIdx++;
+        if (qIdx >= lessonQueue.length) {
+            // Lesson Complete!
+            xp += 25;
+            streak++;
+            localStorage.setItem('tbg_duo_xp', xp);
+            localStorage.setItem('tbg_duo_streak', streak);
+            playSFX('complete');
+            bounceOwl('🏆');
+            updateHUD();
+
+            document.getElementById('prompt-type').textContent = 'LESSON COMPLETE!';
+            document.getElementById('phrase-text').textContent = `🔥 ${streak} DAY STREAK! (+40 TOTAL XP)`;
+            areaEl.innerHTML = '';
+            footerBar.className = 'footer-bar correct';
+            feedbackMsg.textContent = 'STREAK EXTENDED! READY FOR ANOTHER LESSON?';
+            feedbackMsg.style.color = '#ffd700';
+            checkBtn.textContent = 'NEXT LESSON';
+        } else {
+            bounceOwl('🦉');
+            loadQuestion();
+        }
+    }
+};
+
+// Keyboard shortcuts (1-3 for multiple choice, Enter to check)
+window.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') checkBtn.click();
+    if (['1', '2', '3'].includes(e.key) && !checkedState) {
+        const opts = document.querySelectorAll('.mc-option');
+        const idx = parseInt(e.key) - 1;
+        if (opts[idx]) opts[idx].click();
+    }
+});
+
+langSelect.onchange = () => {
+    lang = langSelect.value;
+    langSelect.blur();
+    startLesson();
+};
+
+startLesson();
+</script>
+</body>
+</html>
