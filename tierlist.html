@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TIER LIST MAKER | THE BEST GAMES</title>
+    <link rel="preconnect" href="https://googleapis.com">
+    <link rel="preconnect" href="https://gstatic.com" crossorigin>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+        body {
+            background-color: #030105; color: #ffffff;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            display: flex; flex-direction: column; align-items: center;
+            min-height: 100vh; padding: 14px;
+        }
+        .top-bar {
+            width: 100%; max-width: 1040px; display: flex; flex-wrap: wrap;
+            justify-content: space-between; align-items: center; gap: 10px;
+            padding-bottom: 12px; border-bottom: 1px solid rgba(176, 38, 255, 0.4);
+            margin-bottom: 14px;
+        }
+        .btn {
+            text-decoration: none; color: #e0aaff; font-family: 'Orbitron', sans-serif;
+            font-size: 0.74rem; font-weight: 700; padding: 8px 13px;
+            border-radius: 9px; border: 1px solid rgba(176, 38, 255, 0.55);
+            background: rgba(18, 7, 29, 0.9); cursor: pointer; transition: 0.2s;
+        }
+        .btn:hover {
+            color: #fff; border-color: #fff;
+            background: linear-gradient(90deg, #6a0dad, #b026ff);
+            box-shadow: 0 0 16px rgba(176, 38, 255, 0.65);
+        }
+        select, input[type="text"] {
+            background: #12071d; color: #ffffff; border: 1px solid #b026ff;
+            padding: 8px 12px; border-radius: 9px;
+            font-family: 'Orbitron', sans-serif; font-size: 0.75rem; outline: none;
+        }
+        .toolbar {
+            width: 100%; max-width: 1040px; display: flex; flex-wrap: wrap;
+            gap: 8px; justify-content: space-between; align-items: center;
+            margin-bottom: 14px;
+        }
+        .custom-add { display: flex; gap: 6px; flex-wrap: wrap; }
+
+        /* Tier List Board */
+        .tier-board {
+            width: 100%; max-width: 1040px;
+            border: 2px solid #b026ff; border-radius: 14px;
+            overflow: hidden; background: #090312;
+            box-shadow: 0 0 35px rgba(176, 38, 255, 0.35);
+            margin-bottom: 16px;
+        }
+        .tier-row {
+            display: flex; min-height: 78px;
+            border-bottom: 2px solid rgba(176, 38, 255, 0.35);
+            background: rgba(16, 6, 28, 0.85);
+            transition: background 0.15s;
+        }
+        .tier-row:last-child { border-bottom: none; }
+        .tier-row.drag-over { background: rgba(176, 38, 255, 0.25); }
+
+        .tier-label {
+            width: 96px; flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Orbitron', sans-serif; font-size: 1.55rem; font-weight: 900;
+            color: #05010a; text-align: center; padding: 6px;
+            cursor: text; border-right: 2px solid rgba(0, 0, 0, 0.4);
+        }
+
+        .tier-items {
+            flex: 1; display: flex; flex-wrap: wrap;
+            align-items: center; gap: 8px; padding: 8px 12px;
+            min-height: 78px; cursor: pointer;
+        }
+
+        /* Item Pool (Unranked Bench) */
+        .pool-box {
+            width: 100%; max-width: 1040px;
+            background: rgba(18, 7, 29, 0.9);
+            border: 2px dashed rgba(224, 170, 255, 0.45);
+            border-radius: 14px; padding: 14px;
+            min-height: 110px;
+        }
+        .pool-header {
+            font-family: 'Orbitron', sans-serif; font-size: 0.74rem;
+            color: #cfa8ff; letter-spacing: 1.5px; margin-bottom: 10px;
+            display: flex; justify-content: space-between;
+        }
+        .pool-items {
+            display: flex; flex-wrap: wrap; gap: 8px; min-height: 58px;
+        }
+
+        /* Rankable Item Cards */
+        .item-chip {
+            padding: 9px 14px; border-radius: 10px;
+            background: linear-gradient(145deg, #250e42, #150726);
+            border: 2px solid rgba(224, 170, 255, 0.55);
+            color: #ffffff; font-weight: 800; font-size: 0.86rem;
+            display: flex; align-items: center; gap: 7px;
+            cursor: grab; transition: transform 0.12s, box-shadow 0.15s, border-color 0.15s;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+        }
+        .item-chip:hover {
+            border-color: #00e5ff; transform: translateY(-2px);
+        }
+        .item-chip.selected {
+            border-color: #ffd700;
+            background: linear-gradient(145deg, #4b187a, #280b45);
+            box-shadow: 0 0 18px #ffd700;
+            transform: scale(1.06);
+        }
+        .item-emoji { font-size: 1.15rem; }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">
+        <a href="index.html" class="btn">← BACK TO HUB</a>
+        <div style="font-family:'Orbitron'; font-weight:900; font-size:1.1rem; letter-spacing:2px; color:#ffd700;">
+            🏆 NEON TIER LIST MAKER
+        </div>
+        <div style="display:flex; gap:8px;">
+            <button class="btn" id="reset-btn">RESET BOARD</button>
+            <button class="btn" id="export-btn" style="border-color:#00ff66; color:#00ff66;">SAVE PNG</button>
+        </div>
+    </div>
+
+    <div class="toolbar">
+        <div style="display:flex; gap:8px; align-items:center;">
+            <span style="font-family:'Orbitron'; font-size:0.74rem; color:#cfa8ff;">CATEGORY:</span>
+            <select id="category-select">
+                <option value="youtubers">📺 Top YouTubers</option>
+                <option value="disney">🏰 Disney &amp; Pixar Movies</option>
+                <option value="food">🍔 Fast Food &amp; Snacks</option>
+                <option value="games">🎮 Video Games</option>
+                <option value="heroes">🦸 Superheroes</option>
+                <option value="animals">🦁 Wild Animals</option>
+            </select>
+        </div>
+
+        <div class="custom-add">
+            <input type="text" id="custom-input" placeholder="Add custom item..." maxlength="24">
+            <button class="btn" id="add-item-btn">+ ADD</button>
+        </div>
+    </div>
+
+    <div class="tier-board" id="tier-board"></div>
+
+    <div class="pool-box" id="pool-box">
+        <div class="pool-header">
+            <span>UNRANKED BENCH (DRAG OR TAP ITEM → THEN TAP ANY TIER ROW)</span>
+            <span id="selected-hint" style="color:#ffd700;"></span>
+        </div>
+        <div class="pool-items" id="pool-items"></div>
+    </div>
+
+<script>
+const TIERS = [
+    { id: 'S', label: 'S', color: '#ff4d6d' },
+    { id: 'A', label: 'A', color: '#ff9e00' },
+    { id: 'B', label: 'B', color: '#ffd700' },
+    { id: 'C', label: 'C', color: '#00ff66' },
+    { id: 'D', label: 'D', color: '#00e5ff' },
+    { id: 'F', label: 'F', color: '#b026ff' }
+];
+
+const CATEGORIES = {
+    youtubers: [
+        { emoji: '💰', name: 'MrBeast' },
+        { emoji: '👊', name: 'PewDiePie' },
+        { emoji: '🎮', name: 'Markiplier' },
+        { emoji: '🔔', name: 'Jacksepticeye' },
+        { emoji: '🧪', name: 'Mark Rober' },
+        { emoji: '⚡', name: 'IShowSpeed' },
+        { emoji: '🍔', name: 'Airrack' },
+        { emoji: '🎯', name: 'Dude Perfect' },
+        { emoji: '🧊', name: 'DanTDM' },
+        { emoji: '🧱', name: 'PrestonPlayz' },
+        { emoji: '🎬', name: 'Ryan Trahan' },
+        { emoji: '🕹️', name: 'CoryxKenshin' }
+    ],
+    disney: [
+        { emoji: '🦁', name: 'The Lion King' },
+        { emoji: '🤠', name: 'Toy Story' },
+        { emoji: '❄️', name: 'Frozen' },
+        { emoji: '🌊', name: 'Moana' },
+        { emoji: '🐠', name: 'Finding Nemo' },
+        { emoji: '🦸', name: 'The Incredibles' },
+        { emoji: '🏎️', name: 'Cars' },
+        { emoji: '🕯️', name: 'Encanto' },
+        { emoji: '🎸', name: 'Coco' },
+        { emoji: '🧞', name: 'Aladdin' },
+        { emoji: '🐉', name: 'Mulan' },
+        { emoji: '🎈', name: 'Up' }
+    ],
+    food: [
+        { emoji: '🍕', name: 'Pepperoni Pizza' },
+        { emoji: '🍔', name: 'Cheeseburger' },
+        { emoji: '🌮', name: 'Tacos' },
+        { emoji: '🍣', name: 'Sushi' },
+        { emoji: '🍟', name: 'French Fries' },
+        { emoji: '🍗', name: 'Fried Chicken' },
+        { emoji: '🍦', name: 'Ice Cream' },
+        { emoji: '🍩', name: 'Donuts' },
+        { emoji: '🍜', name: 'Ramen' },
+        { emoji: '🥞', name: 'Pancakes' },
+        { emoji: '🌭', name: 'Hot Dog' },
+        { emoji: '🥗', name: 'Salad' }
+    ],
+    games: [
+        { emoji: '⛏️', name: 'Minecraft' },
+        { emoji: '🍄', name: 'Super Mario' },
+        { emoji: '🦔', name: 'Sonic 2' },
+        { emoji: '🪂', name: 'Fortnite' },
+        { emoji: '🧱', name: 'Roblox' },
+        { emoji: '⚔️', name: 'Zelda' },
+        { emoji: '⚡', name: 'Pokémon' },
+        { emoji: '🚀', name: 'Rocket League' },
+        { emoji: '👾', name: 'Among Us' },
+        { emoji: '🏎️', name: 'Mario Kart' },
+        { emoji: '🕹️', name: 'Tetris' },
+        { emoji: '🥊', name: 'Smash Bros' }
+    ],
+    heroes: [
+        { emoji: '🕷️', name: 'Spider-Man' },
+        { emoji: '🦇', name: 'Batman' },
+        { emoji: '🦾', name: 'Iron Man' },
+        { emoji: '🦸', name: 'Superman' },
+        { emoji: '🛡️', name: 'Captain America' },
+        { emoji: '⚡', name: 'Thor' },
+        { emoji: '💚', name: 'Hulk' },
+        { emoji: '⚡', name: 'The Flash' },
+        { emoji: '🐾', name: 'Black Panther' },
+        { emoji: '🗡️', name: 'Deadpool' },
+        { emoji: '🌟', name: 'Wonder Woman' },
+        { emoji: '🐺', name: 'Wolverine' }
+    ],
+    animals: [
+        { emoji: '🦁', name: 'Lion' },
+        { emoji: '🦈', name: 'Great White Shark' },
+        { emoji: '🐺', name: 'Wolf' },
+        { emoji: '🦅', name: 'Bald Eagle' },
+        { emoji: '🐘', name: 'Elephant' },
+        { emoji: '🦍', name: 'Gorilla' },
+        { emoji: '🐅', name: 'Tiger' },
+        { emoji: '🐧', name: 'Penguin' },
+        { emoji: '🐬', name: 'Dolphin' },
+        { emoji: '🐻', name: 'Grizzly Bear' },
+        { emoji: '🐆', name: 'Cheetah' },
+        { emoji: '🦉', name: 'Snowy Owl' }
+    ]
+};
+
+let currentCat = 'youtubers';
+let items = []; // { id, emoji, name, tier: 'POOL' | 'S' | 'A' | 'B' | 'C' | 'D' | 'F' }
+let selectedItemId = null;
+let draggedItemId = null;
+
+const tierBoardEl = document.getElementById('tier-board');
+const poolItemsEl = document.getElementById('pool-items');
+const catSelect = document.getElementById('category-select');
+const selectedHint = document.getElementById('selected-hint');
+
+function loadCategory(catKey) {
+    currentCat = catKey;
+    selectedItemId = null;
+    items = CATEGORIES[catKey].map((it, idx) => ({
+        id: `item_${idx}_${Date.now()}`,
+        emoji: it.emoji,
+        name: it.name,
+        tier: 'POOL'
+    }));
+    renderAll();
+}
+
+function moveItemToTier(itemId, targetTier) {
+    const item = items.find(i => i.id === itemId);
+    if (!item) return;
+    item.tier = targetTier;
+    // Move to end of that tier's list
+    items = items.filter(i => i.id !== itemId);
+    items.push(item);
+    selectedItemId = null;
+    renderAll();
+}
+
+function createItemChip(item) {
+    const chip = document.createElement('div');
+    chip.className = 'item-chip' + (selectedItemId === item.id ? ' selected' : '');
+    chip.draggable = true;
+    chip.innerHTML = `<span class="item-emoji">${item.emoji}</span><span>${item.name}</span>`;
+
+    // Tap-to-Select (Touchscreen & Click Friendly!)
+    chip.onclick = (e) => {
+        e.stopPropagation();
+        selectedItemId = (selectedItemId === item.id) ? null : item.id;
+        renderAll();
+    };
+
+    // Mouse Drag-and-Drop
+    chip.ondragstart = () => { draggedItemId = item.id; };
+    chip.ondragend = () => { draggedItemId = null; };
+
+    return chip;
+}
+
+function renderAll() {
+    selectedHint.textContent = selectedItemId ? 'NOW TAP ANY TIER ROW TO PLACE!' : '';
+
+    // Render Tier Rows
+    tierBoardEl.innerHTML = '';
+    TIERS.forEach(t => {
+        const row = document.createElement('div');
+        row.className = 'tier-row';
+
+        const label = document.createElement('div');
+        label.className = 'tier-label';
+        label.style.backgroundColor = t.color;
+        label.contentEditable = true;
+        label.textContent = t.label;
+        label.oninput = () => { t.label = label.textContent; };
+
+        const zone = document.createElement('div');
+        zone.className = 'tier-items';
+
+        // Tap row to place selected item
+        zone.onclick = () => {
+            if (selectedItemId) moveItemToTier(selectedItemId, t.id);
+        };
+
+        // Drag over & drop
+        row.ondragover = (e) => { e.preventDefault(); row.classList.add('drag-over'); };
+        row.ondragleave = () => row.classList.remove('drag-over');
+        row.ondrop = (e) => {
+            e.preventDefault();
+            row.classList.remove('drag-over');
+            if (draggedItemId) moveItemToTier(draggedItemId, t.id);
+        };
+
+        items.filter(i => i.tier === t.id).forEach(it => zone.appendChild(createItemChip(it)));
+
+        row.appendChild(label);
+        row.appendChild(zone);
+        tierBoardEl.appendChild(row);
+    });
+
+    // Render Unranked Pool
+    poolItemsEl.innerHTML = '';
+    items.filter(i => i.tier === 'POOL').forEach(it => poolItemsEl.appendChild(createItemChip(it)));
+
+    const poolBox = document.getElementById('pool-box');
+    poolBox.onclick = () => {
+        if (selectedItemId) moveItemToTier(selectedItemId, 'POOL');
+    };
+    poolBox.ondragover = (e) => e.preventDefault();
+    poolBox.ondrop = (e) => {
+        e.preventDefault();
+        if (draggedItemId) moveItemToTier(draggedItemId, 'POOL');
+    };
+}
+
+// Add Custom Item
+document.getElementById('add-item-btn').onclick = addCustomItem;
+document.getElementById('custom-input').onkeydown = (e) => {
+    if (e.key === 'Enter') addCustomItem();
+};
+
+function addCustomItem() {
+    const inp = document.getElementById('custom-input');
+    const val = inp.value.trim();
+    if (!val) return;
+    items.push({
+        id: `custom_${Date.now()}`,
+        emoji: '✨',
+        name: val,
+        tier: 'POOL'
+    });
+    inp.value = '';
+    renderAll();
+}
+
+catSelect.onchange = (e) => loadCategory(e.target.value);
+document.getElementById('reset-btn').onclick = () => {
+    items.forEach(i => i.tier = 'POOL');
+    selectedItemId = null;
+    renderAll();
+};
+
+// Export Tier List as PNG Image
+document.getElementById('export-btn').onclick = () => {
+    const out = document.createElement('canvas');
+    const W = 900, rowH = 82;
+    out.width = W;
+    out.height = 60 + TIERS.length * rowH;
+    const ctx = out.getContext('2d');
+
+    ctx.fillStyle = '#030105';
+    ctx.fillRect(0, 0, out.width, out.height);
+
+    ctx.fillStyle = '#ffd700';
+    ctx.font = "900 22px 'Orbitron', sans-serif";
+    ctx.fillText(`MY ${catSelect.options[catSelect.selectedIndex].text.toUpperCase()} TIER LIST`, 20, 38);
+
+    TIERS.forEach((t, rIdx) => {
+        const y = 55 + rIdx * rowH;
+        ctx.fillStyle = '#12071d';
+        ctx.fillRect(10, y, W - 20, rowH - 6);
+
+        ctx.fillStyle = t.color;
+        ctx.fillRect(10, y, 80, rowH - 6);
+
+        ctx.fillStyle = '#05010a';
+        ctx.font = "900 28px 'Orbitron', sans-serif";
+        ctx.textAlign = 'center';
+        ctx.fillText(t.label, 50, y + 48);
+
+        ctx.textAlign = 'left';
+        let curX = 104;
+        ctx.font = "700 15px 'Plus Jakarta Sans', sans-serif";
+        items.filter(i => i.tier === t.id).forEach(it => {
+            const label = `${it.emoji} ${it.name}`;
+            const boxW = ctx.measureText(label).width + 22;
+            if (curX + boxW < W - 20) {
+                ctx.fillStyle = '#250e42';
+                ctx.fillRect(curX, y + 18, boxW, 40);
+                ctx.strokeStyle = '#e0aaff';
+                ctx.strokeRect(curX, y + 18, boxW, 40);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillText(label, curX + 10, y + 43);
+                curX += boxW + 8;
+            }
+        });
+    });
+
+    const a = document.createElement('a');
+    a.download = 'my-tier-list.png';
+    a.href = out.toDataURL('image/png');
+    a.click();
+};
+
+loadCategory('youtubers');
+</script>
+</body>
+</html>
