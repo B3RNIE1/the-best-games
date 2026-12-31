@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WACKY FLIP | THE BEST GAMES</title>
+    <link rel="preconnect" href="https://googleapis.com">
+    <link rel="preconnect" href="https://gstatic.com" crossorigin>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background-color: #030105;
+            color: #ffffff;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .top-bar {
+            width: 100%;
+            max-width: 960px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 16px;
+            margin-bottom: 8px;
+        }
+
+        .btn {
+            text-decoration: none;
+            color: #e0aaff;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.76rem;
+            font-weight: 700;
+            padding: 8px 14px;
+            border-radius: 8px;
+            border: 1px solid rgba(176, 38, 255, 0.55);
+            background: rgba(18, 7, 29, 0.88);
+            box-shadow: 0 0 12px rgba(176, 38, 255, 0.3);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn:hover {
+            color: #fff;
+            border-color: #fff;
+            box-shadow: 0 0 18px rgba(224, 170, 255, 0.85);
+        }
+
+        select {
+            background: #12071d;
+            color: #fff;
+            border: 1px solid #b026ff;
+            padding: 7px 12px;
+            border-radius: 8px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.75rem;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .game-frame {
+            position: relative;
+            border: 2px solid #b026ff;
+            border-radius: 14px;
+            box-shadow: 0 0 38px rgba(176, 38, 255, 0.5);
+            overflow: hidden;
+            background: #05010a;
+        }
+
+        canvas {
+            display: block;
+            width: 960px;
+            height: 520px;
+            max-width: 96vw;
+            max-height: 75vh;
+            cursor: pointer;
+        }
+
+        .controls-bar {
+            margin-top: 10px;
+            font-size: 0.82rem;
+            color: #c7b3d9;
+            text-align: center;
+        }
+
+        .key {
+            display: inline-block;
+            background: rgba(176, 38, 255, 0.25);
+            border: 1px solid rgba(224, 170, 255, 0.45);
+            padding: 2px 8px;
+            border-radius: 5px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.72rem;
+            color: #fff;
+            margin: 0 2px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">
+        <a href="index.html" class="btn">← BACK TO HUB</a>
+        <div style="display:flex; gap:8px; align-items:center;">
+            <select id="stage-select">
+                <option value="0">1. Backyard Trampoline</option>
+                <option value="1">2. Gym Vault &amp; Mat</option>
+                <option value="2">3. Street Court Hoop</option>
+                <option value="3">4. Rooftop Gap</option>
+                <option value="4">5. Neon Skyscraper</option>
+            </select>
+            <button class="btn" id="trick-btn">STYLE: BACKFLIP</button>
+        </div>
+    </div>
+
+    <div class="game-frame">
+        <canvas id="flip" width="960" height="520"></canvas>
+    </div>
+
+    <div class="controls-bar">
+        <b>1.</b> Hold <span class="key">CLICK</span> / <span class="key">SPACE</span> to Charge Jump &nbsp;→&nbsp;
+        <b>2.</b> Hold Mid-Air to <b>Tuck &amp; Spin</b> &nbsp;→&nbsp;
+        <b>3.</b> Release to <b>Stick the Landing!</b>
+    </div>
+
+<script>
+const canvas = document.getElementById('flip');
+const ctx = canvas.getContext('2d');
+const stageSelect = document.getElementById('stage-select');
+
+// --- RETRO WEB AUDIO SFX ---
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playSFX(type) {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain); gain.connect(audioCtx.destination);
+
+    if (type === 'jump') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.exponentialRampToValueAtTime(480, now + 0.16);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+        osc.start(now); osc.stop(now + 0.17);
+    } else if (type === 'flip') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(780, now + 0.08);
+        gain.gain.setValueAtTime(0.07, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.start(now); osc.stop(now + 0.09);
+    } else if (type === 'land') {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'triangle';
+            o.connect(g); g.connect(audioCtx.destination);
+            o.frequency.setValueAtTime(f, now + idx * 0.05);
+            g.gain.setValueAtTime(0.1, now + idx * 0.05);
+            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.05 + 0.25);
+            o.start(now + idx * 0.05); o.stop(now + idx * 0.05 + 0.25);
+        });
+    } else if (type === 'crash') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(150, now);
+        osc.frequency.linearRampToValueAtTime(42, now + 0.32);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+        osc.start(now); osc.stop(now + 0.34);
+    }
+}
+
+// --- STAGES ---
+const STAGES = [
+    {
+        name: "BACKYARD TRAMPOLINE",
+        sky1: "#0d041c", sky2: "#240942",
+        platX: 110, platY: 360, platW: 110,
+        targetX: 430, targetY: 445, targetW: 170,
+        reqFlips: 1,
+        obstacle: null
+    },
+    {
+        name: "GYM VAULT & MAT",
+        sky1: "#081229", sky2: "#1d0938",
+        platX: 100, platY: 290, platW: 105,
+        targetX: 500, targetY: 445, targetW: 150,
+        reqFlips: 1,
+        obstacle: { x: 330, y: 375, w: 45, h: 70, label: "VAULT" }
+    },
+    {
+        name: "STREET COURT HOOP",
+        sky1: "#1f081d", sky2: "#3b102f",
+        platX: 95, platY: 250, platW: 100,
+        targetX: 570, targetY: 445, targetW: 140,
+        reqFlips: 2,
+        obstacle: { x: 380, y: 290, w: 18, h: 155, label: "HOOP" }
+    },
+    {
+        name: "ROOFTOP GAP",
+        sky1: "#050a1f", sky2: "#161240",
+        platX: 90, platY: 210, platW: 100,
+        targetX: 620, targetY: 330, targetW: 135,
+        reqFlips: 2,
+        obstacle: null
+    },
+    {
+        name: "NEON SKYSCRAPER",
+        sky1: "#090212", sky2: "#2b064a",
+        platX: 85, platY: 165, platW: 95,
+        targetX: 670, targetY: 445, targetW: 125,
+        reqFlips: 3,
+        obstacle: { x: 430, y: 310, w: 50, h: 135, label: "CRANE" }
+    }
+];
+
+const TRICK_STYLES = ["BACKFLIP", "FRONTFLIP", "LAYOUT", "PIKE"];
+let trickStyleIdx = 0;
+
+// --- GAME STATE ---
+let currentStage = 0;
+let state = 'READY'; // READY, CHARGING, AIRBORNE, LANDED, CRASHED
+let score = 0;
+let streak = 0;
+let charge = 0; // 0..1
+let chargeDir = 1;
+let resultTimer = 0;
+let calloutText = "";
+let calloutSub = "";
+let calloutColor = "#00ff66";
+
+const jumper = {
+    x: 165,
+    y: 360,
+    vx: 0,
+    vy: 0,
+    angle: 0, // radians
+    totalSpin: 0,
+    flipsCompleted: 0,
+    tucked: false,
+    ragdollTimer: 0
+};
+
+let particles = [];
+let holdingInput = false;
+
+function resetAttempt() {
+    const st = STAGES[currentStage];
+    jumper.x = st.platX + st.platW / 2;
+    jumper.y = st.platY;
+    jumper.vx = 0;
+    jumper.vy = 0;
+    jumper.angle = 0;
+    jumper.totalSpin = 0;
+    jumper.flipsCompleted = 0;
+    jumper.tucked = false;
+    jumper.ragdollTimer = 0;
+    charge = 0;
+    chargeDir = 1;
+    state = 'READY';
+}
+
+function handlePressDown() {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (holdingInput) return;
+    holdingInput = true;
+
+    if (state === 'READY') {
+        state = 'CHARGING';
+        charge = 0;
+        chargeDir = 1;
+    } else if (state === 'AIRBORNE') {
+        jumper.tucked = true;
+    }
+}
+
+function handlePressUp() {
+    if (!holdingInput) return;
+    holdingInput = false;
+
+    if (state === 'CHARGING') {
+        // Launch Jump!
+        const st = STAGES[currentStage];
+        const distToTarget = (st.targetX + st.targetW / 2) - jumper.x;
+        const power = 0.48 + charge * 0.65;
+
+        jumper.vx = (distToTarget / 68) * (0.72 + charge * 0.48);
+        jumper.vy = -(10.5 + charge * 6.8);
+        state = 'AIRBORNE';
+        jumper.tucked = false;
+        playSFX('jump');
+        spawnParticles(jumper.x, jumper.y, '#e0aaff', 12);
+    } else if (state === 'AIRBORNE') {
+        jumper.tucked = false;
+    }
+}
+
+window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+        e.preventDefault();
+        handlePressDown();
+    } else if (e.code === 'KeyR') {
+        resetAttempt();
+    }
+});
+window.addEventListener('keyup', (e) => {
+    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+        handlePressUp();
+    }
+});
+
+canvas.addEventListener('pointerdown', handlePressDown);
+window.addEventListener('pointerup', handlePressUp);
+
+stageSelect.addEventListener('change', (e) => {
+    currentStage = parseInt(e.target.value);
+    stageSelect.blur();
+    resetAttempt();
+});
+
+document.getElementById('trick-btn').addEventListener('click', (e) => {
+    trickStyleIdx = (trickStyleIdx + 1) % TRICK_STYLES.length;
+    e.target.textContent = `STYLE: ${TRICK_STYLES[trickStyleIdx]}`;
+    e.target.blur();
+});
+
+function spawnParticles(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+        particles.push({
+            x, y,
+            vx: (Math.random() - 0.5) * 8,
+            vy: -Math.random() * 7 - 1,
+            life: 24 + Math.random() * 14,
+            color
+        });
+    }
+}
+
+// --- UPDATE SIMULATION ---
+function update() {
+    const st = STAGES[currentStage];
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx; pt.y += pt.vy; pt.vy += 0.25; pt.life--;
+        if (pt.life <= 0) particles.splice(i, 1);
+    }
+
+    if (state === 'CHARGING') {
+        charge += 0.022 * chargeDir;
+        if (charge >= 1) { charge = 1; chargeDir = -1; }
+        if (charge <= 0.1) { charge = 0.1; chargeDir = 1; }
+    } else if (state === 'AIRBORNE') {
+        const style = TRICK_STYLES[trickStyleIdx];
+        const spinDir = style === 'FRONTFLIP' ? 1 : -1;
+        const baseSpin = style === 'LAYOUT' ? 0.05 : 0.035;
+        const tuckSpin = style === 'PIKE' ? 0.155 : 0.14;
+
+        const angularVel = (jumper.tucked ? tuckSpin : baseSpin) * spinDir;
+        jumper.angle += angularVel;
+        jumper.totalSpin += Math.abs(angularVel);
+
+        const newFlips = Math.floor((jumper.totalSpin + 0.45) / (Math.PI * 2));
+        if (newFlips > jumper.flipsCompleted) {
+            jumper.flipsCompleted = newFlips;
+            playSFX('flip');
+        }
+
+        // Gravity & Motion
+        jumper.vy += 0.34;
+        jumper.x += jumper.vx;
+        jumper.y += jumper.vy;
+
+        // Obstacle Collision Check
+        if (st.obstacle) {
+            const ob = st.obstacle;
+            if (jumper.x + 12 > ob.x && jumper.x - 12 < ob.x + ob.w &&
+                jumper.y > ob.y && jumper.y - 44 < ob.y + ob.h) {
+                triggerWipeout("HIT OBSTACLE!");
+                return;
+            }
+        }
+
+        // Check Target Platform Landing
+        if (jumper.vy > 0 && jumper.y >= st.targetY && jumper.y - jumper.vy <= st.targetY + 22 &&
+            jumper.x >= st.targetX && jumper.x <= st.targetX + st.targetW) {
+            jumper.y = st.targetY;
+            evaluateLanding();
+            return;
+        }
+
+        // Hit Ground Outside Target or Off-Screen
+        if (jumper.y >= 460 || jumper.x > canvas.width + 30 || jumper.x < -30) {
+            if (jumper.y >= 460) jumper.y = 460;
+            triggerWipeout("MISSED TARGET!");
+        }
+    } else if (state === 'LANDED' || state === 'CRASHED') {
+        if (state === 'CRASHED') {
+            jumper.ragdollTimer++;
+            jumper.angle += 0.08;
+        }
+        resultTimer--;
+        if (resultTimer <= 0) {
+            if (state === 'LANDED') {
+                currentStage = (currentStage + 1) % STAGES.length;
+                stageSelect.value = currentStage;
+            }
+            resetAttempt();
+        }
+    }
+}
+
+function evaluateLanding() {
+    const st = STAGES[currentStage];
+    // Normalize angle to [-PI, PI]
+    let norm = ((jumper.angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    if (norm > Math.PI) norm -= Math.PI * 2;
+    const tiltDeg = Math.abs((norm * 180) / Math.PI);
+
+    if (jumper.tucked) {
+        triggerWipeout("UNTUCK BEFORE LANDING!");
+        return;
+    }
+
+    if (tiltDeg > 52) {
+        triggerWipeout("ROUGH LANDING!");
+        return;
+    }
+
+    if (jumper.flipsCompleted < st.reqFlips) {
+        triggerWipeout(`NEED ${st.reqFlips} FLIP${st.reqFlips > 1 ? 'S' : ''}!`);
+        return;
+    }
+
+    // SUCCESSFUL LANDING!
+    state = 'LANDED';
+    resultTimer = 95;
+    jumper.angle = 0;
+    streak++;
+
+    const center = st.targetX + st.targetW / 2;
+    const bullseye = Math.abs(jumper.x - center) < 22 && tiltDeg < 18;
+    const flipNames = ["", "SINGLE", "DOUBLE", "TRIPLE", "QUAD", "INSANE"];
+    const fLabel = flipNames[Math.min(5, jumper.flipsCompleted)] || `${jumper.flipsCompleted}X`;
+    const pts = (jumper.flipsCompleted * 250 + (bullseye ? 300 : 100)) * streak;
+    score += pts;
+
+    calloutText = bullseye ? `PERFECT ${fLabel} ${TRICK_STYLES[trickStyleIdx]}!` : `${fLabel} ${TRICK_STYLES[trickStyleIdx]}!`;
+    calloutSub = `+${pts.toLocaleString()} PTS  (${streak}x STREAK)`;
+    calloutColor = bullseye ? "#00ff66" : "#00e5ff";
+
+    playSFX('land');
+    spawnParticles(jumper.x, jumper.y, calloutColor, 28);
+}
+
+function triggerWipeout(reason) {
+    state = 'CRASHED';
+    resultTimer = 85;
+    streak = 0;
+    calloutText = "WIPEOUT!";
+    calloutSub = reason;
+    calloutColor = "#ff2a55";
+    playSFX('crash');
+    spawnParticles(jumper.x, jumper.y - 16, "#ff2a55", 24);
+}
+
+// --- RENDERING ---
+function drawJumper() {
+    const st = STAGES[currentStage];
+    const crouchOffset = state === 'CHARGING' ? charge * 16 : 0;
+
+    ctx.save();
+    ctx.translate(jumper.x, jumper.y - 24 + crouchOffset);
+    ctx.rotate(jumper.angle);
+
+    // Neon Glow Aura when spinning
+    if (jumper.tucked) {
+        ctx.strokeStyle = 'rgba(0, 229, 255, 0.65)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 24, 0, Math.PI * 2);
+        ctx.stroke();
+    }
+
+    if (jumper.tucked) {
+        // Tucked Cannonball Pose
+        ctx.fillStyle = '#b026ff';
+        ctx.beginPath(); ctx.arc(0, 2, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5; ctx.stroke();
+        // Head
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(4, -10, 7, 0, Math.PI * 2); ctx.fill();
+    } else {
+        // Extended Acrobat Pose
+        const bend = crouchOffset * 0.6;
+        // Legs
+        ctx.strokeStyle = '#00e5ff';
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-4, 4); ctx.lineTo(-6 - bend * 0.4, 14); ctx.lineTo(-4, 24 - crouchOffset);
+        ctx.moveTo(4, 4);  ctx.lineTo(6 + bend * 0.4, 14);  ctx.lineTo(4, 24 - crouchOffset);
+        ctx.stroke();
+
+        // Torso
+        ctx.fillStyle = '#b026ff';
+        ctx.beginPath();
+        ctx.roundRect(-7, -14, 14, 20, 5);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
+
+        // Arms (Raised up on landing or charged back)
+        ctx.strokeStyle = '#e0aaff';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        if (state === 'LANDED') {
+            ctx.moveTo(-7, -11); ctx.lineTo(-16, -26);
+            ctx.moveTo(7, -11);  ctx.lineTo(16, -26);
+        } else {
+            ctx.moveTo(-6, -10); ctx.lineTo(-14, 2);
+            ctx.moveTo(6, -10);  ctx.lineTo(14, 2);
+        }
+        ctx.stroke();
+
+        // Head
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(0, -22, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    ctx.restore();
+}
+
+function draw() {
+    const st = STAGES[currentStage];
+
+    // Background Sky
+    const sky = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    sky.addColorStop(0, st.sky1);
+    sky.addColorStop(1, st.sky2);
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Subtle Background Skyline Silhouettes
+    ctx.fillStyle = 'rgba(10, 3, 20, 0.55)';
+    for (let i = 0; i < 12; i++) {
+        const bh = 120 + ((i * 67) % 180);
+        ctx.fillRect(i * 85, 460 - bh, 72, bh);
+    }
+
+    // Ground Floor
+    ctx.fillStyle = '#090312';
+    ctx.fillRect(0, 460, canvas.width, 60);
+    ctx.strokeStyle = 'rgba(176, 38, 255, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, 460); ctx.lineTo(canvas.width, 460); ctx.stroke();
+
+    // Launch Platform
+    ctx.fillStyle = '#18082b';
+    ctx.fillRect(st.platX, st.platY, st.platW, 460 - st.platY);
+    ctx.strokeStyle = '#b026ff';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(st.platX, st.platY, st.platW, 460 - st.platY);
+    // Springboard Top
+    ctx.fillStyle = '#00e5ff';
+    ctx.fillRect(st.platX, st.platY, st.platW, 7);
+
+    // Mid-Air Obstacle (if stage has one)
+    if (st.obstacle) {
+        const ob = st.obstacle;
+        ctx.fillStyle = '#1f091d';
+        ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
+        ctx.strokeStyle = '#ff2a55';
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(ob.x, ob.y, ob.w, ob.h);
+        if (ob.label === 'HOOP') {
+            ctx.strokeStyle = '#ff6b00';
+            ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.ellipse(ob.x - 14, ob.y + 8, 16, 5, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+    }
+
+    // Target Landing Mat
+    if (st.targetY < 445) {
+        ctx.fillStyle = '#140624';
+        ctx.fillRect(st.targetX, st.targetY + 15, st.targetW, 460 - (st.targetY + 15));
+    }
+    ctx.fillStyle = 'rgba(0, 255, 102, 0.25)';
+    ctx.fillRect(st.targetX, st.targetY, st.targetW, 16);
+    ctx.strokeStyle = '#00ff66';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(st.targetX, st.targetY, st.targetW, 16);
+
+    // Bullseye Center Zone
+    const cx = st.targetX + st.targetW / 2;
+    ctx.fillStyle = '#ffd700';
+    ctx.fillRect(cx - 18, st.targetY, 36, 16);
+
+    // Trajectory Preview Arc while Charging Jump
+    if (state === 'CHARGING') {
+        const distToTarget = cx - jumper.x;
+        const pvx = (distToTarget / 68) * (0.72 + charge * 0.48);
+        const pvy = -(10.5 + charge * 6.8);
+
+        ctx.fillStyle = '#e0aaff';
+        for (let t = 3; t < 48; t += 4) {
+            const px = jumper.x + pvx * t;
+            const py = jumper.y + pvy * t + 0.5 * 0.34 * t * t;
+            ctx.globalAlpha = 1 - t / 52;
+            ctx.beginPath(); ctx.arc(px, py, 3.5, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+    }
+
+    // Draw Jumper
+    drawJumper();
+
+    // Particles
+    particles.forEach(pt => {
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(pt.x - 3, pt.y - 3, 6, 6);
+    });
+
+    // --- HUD ---
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#cfa8ff';
+    ctx.font = "700 12px 'Orbitron', sans-serif";
+    ctx.fillText(`STAGE ${currentStage + 1}: ${st.name}`, 20, 28);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = "900 22px 'Orbitron', sans-serif";
+    ctx.fillText(`SCORE: ${score.toLocaleString()}`, 20, 54);
+
+    // Required Flips Badge
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#ffd700';
+    ctx.font = "800 15px 'Orbitron', sans-serif";
+    ctx.fillText(`GOAL: ${st.reqFlips}+ ${TRICK_STYLES[trickStyleIdx]}${st.reqFlips > 1 ? 'S' : ''}`, canvas.width - 20, 32);
+    if (streak > 1) {
+        ctx.fillStyle = '#00ff66';
+        ctx.fillText(`${streak}x STREAK`, canvas.width - 20, 56);
+    }
+
+    // Live Air Flip Counter
+    if (state === 'AIRBORNE' && jumper.flipsCompleted > 0) {
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#00e5ff';
+        ctx.font = "900 26px 'Orbitron', sans-serif";
+        ctx.fillText(`${jumper.flipsCompleted}x FLIP!`, canvas.width / 2, 110);
+    }
+
+    // Landing / Wipeout Callout Banner
+    if (state === 'LANDED' || state === 'CRASHED') {
+        ctx.textAlign = 'center';
+        ctx.fillStyle = calloutColor;
+        ctx.font = "900 40px 'Orbitron', sans-serif";
+        ctx.shadowColor = '#000'; ctx.shadowBlur = 14;
+        ctx.fillText(calloutText, canvas.width / 2, 180);
+        ctx.shadowBlur = 0;
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = "700 18px 'Orbitron', sans-serif";
+        ctx.fillText(calloutSub, canvas.width / 2, 218);
+    }
+}
+
+function loop() {
+    update();
+    draw();
+    requestAnimationFrame(loop);
+}
+
+resetAttempt();
+loop();
+</script>
+</body>
+</html>
