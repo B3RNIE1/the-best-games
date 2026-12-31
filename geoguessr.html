@@ -7,16 +7,12 @@
     <link rel="preconnect" href="https://googleapis.com">
     <link rel="preconnect" href="https://gstatic.com" crossorigin>
     <link href="https://googleapis.com" rel="stylesheet">
-    <!-- Free Leaflet Interactive Map Library -->
-    <link rel="stylesheet" href="https://unpkg.com" />
-    <script src="https://unpkg.com"></script>
 
     <style>
         :root {
             --bg-black: #030105;
             --neon-purple: #b026ff;
             --neon-glow: #e0aaff;
-            --card-bg: rgba(14, 5, 24, 0.9);
         }
 
         * {
@@ -36,7 +32,6 @@
             overflow-x: hidden;
         }
 
-        /* Top Bar */
         .top-bar {
             width: 100%;
             display: flex;
@@ -47,7 +42,6 @@
             padding: 12px 20px;
             background: rgba(10, 3, 18, 0.95);
             border-bottom: 1px solid rgba(176, 38, 255, 0.4);
-            z-index: 20;
         }
 
         .back-btn, .action-btn {
@@ -104,11 +98,10 @@
             cursor: pointer;
         }
 
-        /* Main Split Layout */
         .game-layout {
             flex: 1;
             display: grid;
-            grid-template-columns: 1.25fr 1fr;
+            grid-template-columns: 1.15fr 1fr;
             gap: 14px;
             padding: 14px;
             max-width: 1400px;
@@ -116,36 +109,31 @@
             margin: 0 auto;
         }
 
-        /* Left Side: Interactive Street / Location Photo Viewer */
         .viewer-panel {
             position: relative;
             border-radius: 14px;
             border: 2px solid rgba(176, 38, 255, 0.55);
             background: #090311;
             overflow: hidden;
-            min-height: 440px;
+            min-height: 450px;
             display: flex;
             flex-direction: column;
             box-shadow: 0 0 25px rgba(176, 38, 255, 0.25);
         }
 
-        .photo-viewport {
+        .scene-viewport {
             flex: 1;
             position: relative;
             overflow: hidden;
             cursor: grab;
-            background: #05010a;
         }
 
-        .photo-viewport:active { cursor: grabbing; }
+        .scene-viewport:active { cursor: grabbing; }
 
-        #location-img {
+        #scene-canvas {
             width: 100%;
             height: 100%;
-            object-fit: cover;
-            transform-origin: center center;
-            transition: transform 0.12s ease-out;
-            pointer-events: none;
+            display: block;
         }
 
         .viewer-overlay-top {
@@ -182,29 +170,41 @@
             padding: 12px 16px;
             background: rgba(14, 5, 24, 0.95);
             border-top: 1px solid rgba(176, 38, 255, 0.35);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 12px;
             font-size: 0.9rem;
             color: #dfbeff;
         }
 
-        /* Right Side: World Map & Guess Button */
         .map-panel {
             display: flex;
             flex-direction: column;
             gap: 10px;
-            min-height: 440px;
+            min-height: 450px;
         }
 
-        #map {
+        .map-wrapper {
             flex: 1;
+            position: relative;
             border-radius: 14px;
             border: 2px solid rgba(176, 38, 255, 0.55);
             box-shadow: 0 0 25px rgba(176, 38, 255, 0.25);
-            background: #09090b;
-            z-index: 1;
+            overflow: hidden;
+            background: #06020d;
+        }
+
+        #map-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            cursor: crosshair;
+        }
+
+        .map-zoom {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
         }
 
         .guess-btn {
@@ -235,7 +235,6 @@
             transform: translateY(-2px);
         }
 
-        /* Round Result Banner */
         .result-card {
             display: none;
             flex-direction: column;
@@ -278,11 +277,10 @@
             transition: width 0.5s ease;
         }
 
-        /* Final Summary Modal */
         .final-modal {
             position: fixed;
             inset: 0;
-            background: rgba(3, 1, 5, 0.9);
+            background: rgba(3, 1, 5, 0.92);
             display: none;
             flex-direction: column;
             align-items: center;
@@ -305,11 +303,8 @@
         }
 
         @media (max-width: 860px) {
-            .game-layout {
-                grid-template-columns: 1fr;
-            }
-            .viewer-panel { min-height: 300px; }
-            #map { min-height: 300px; }
+            .game-layout { grid-template-columns: 1fr; }
+            .viewer-panel, .map-panel { min-height: 320px; }
         }
     </style>
 </head>
@@ -325,7 +320,6 @@
         <div style="display:flex; gap:8px; align-items:center;">
             <select id="mode-select">
                 <option value="world">World Explorer</option>
-                <option value="street">Hardcore Street Clues</option>
                 <option value="na">North America</option>
             </select>
             <select id="timer-select">
@@ -337,27 +331,33 @@
     </div>
 
     <div class="game-layout">
-        <!-- Left: Photo & Clue Viewer -->
+        <!-- Left: Scenic Location Canvas -->
         <div class="viewer-panel">
-            <div class="photo-viewport" id="viewport">
-                <img id="location-img" src="" alt="Mystery Location">
+            <div class="scene-viewport" id="scene-viewport">
+                <canvas id="scene-canvas" width="720" height="460"></canvas>
                 <div class="viewer-overlay-top">
                     <div class="zoom-controls">
-                        <button class="zoom-btn" id="zoom-in">+</button>
-                        <button class="zoom-btn" id="zoom-out">−</button>
-                        <button class="zoom-btn" id="zoom-reset" style="width:auto; padding:0 10px; font-size:0.7rem;">RESET</button>
+                        <button class="zoom-btn" id="s-zoom-in">+</button>
+                        <button class="zoom-btn" id="s-zoom-out">−</button>
+                        <button class="zoom-btn" id="s-zoom-reset" style="width:auto; padding:0 10px; font-size:0.7rem;">RESET</button>
                     </div>
                     <button class="action-btn" id="hint-btn">REVEAL CLUE</button>
                 </div>
             </div>
             <div class="clue-box">
-                <span id="clue-text">Drag &amp; zoom the photo to inspect architecture, signs, and terrain.</span>
+                <span id="clue-text">Inspect the skyline, road markings, signs, and terrain—or click 'Reveal Clue'.</span>
             </div>
         </div>
 
-        <!-- Right: Interactive World Map & Guess Controls -->
+        <!-- Right: Interactive World Map -->
         <div class="map-panel">
-            <div id="map"></div>
+            <div class="map-wrapper">
+                <canvas id="map-canvas" width="600" height="440"></canvas>
+                <div class="map-zoom">
+                    <button class="zoom-btn" id="m-zoom-in">+</button>
+                    <button class="zoom-btn" id="m-zoom-out">−</button>
+                </div>
+            </div>
 
             <div class="result-card" id="result-card">
                 <div class="result-loc" id="result-loc">Actual Location</div>
@@ -370,7 +370,7 @@
         </div>
     </div>
 
-    <!-- Final 5-Round Summary -->
+    <!-- Final Summary -->
     <div class="final-modal" id="final-modal">
         <div class="final-box">
             <h1 style="font-family:'Orbitron'; font-size:2rem; margin-bottom:10px; text-shadow:0 0 15px #b026ff;">EXPEDITION COMPLETE</h1>
@@ -382,248 +382,529 @@
     </div>
 
 <script>
-// Curated Real-World Locations (Wikimedia Commons Verified Photos + Coordinates)
+// --- SELF-CONTAINED WORLD & NORTH AMERICA LOCATIONS ---
 const LOCATIONS = [
-    // --- WORLD EXPLORER & LANDMARKS ---
     {
-        name: "Shibuya Crossing, Tokyo, Japan",
+        name: "Peggy's Cove, Nova Scotia, Canada",
+        region: "na",
+        lat: 44.4919, lng: -63.9182,
+        theme: "lighthouse",
+        sign: "PEGGYS POINT",
+        driving: "right",
+        clue: "White octagonal lighthouse with a red lantern perched on smooth Atlantic granite boulders."
+    },
+    {
+        name: "Shibuya, Tokyo, Japan",
         region: "world",
         lat: 35.6595, lng: 139.7004,
-        img: "https://wikimedia.org",
-        clue: "Left-hand traffic, vertical Kanji neon billboards, and one of the busiest pedestrian scrambles in East Asia."
+        theme: "tokyo",
+        sign: "渋谷駅 109",
+        driving: "left",
+        clue: "Left-hand traffic, dense vertical Japanese neon signs, and a massive scramble crosswalk."
     },
     {
-        name: "Reykjavik, Iceland",
-        region: "street",
-        lat: 64.1417, lng: -21.9266,
-        img: "https://wikimedia.org",
-        clue: "Nordic corrugated-iron houses, volcanic basalt church tower in the distance, and crisp sub-Arctic light."
-    },
-    {
-        name: "Montmartre, Paris, France",
-        region: "street",
-        lat: 48.8867, lng: 2.3431,
-        img: "https://wikimedia.org",
-        clue: "Cobblestone streets, cream-colored Haussmann limestone facades, and wrought-iron Juliet balconies."
-    },
-    {
-        name: "Copacabana, Rio de Janeiro, Brazil",
+        name: "Paris, France",
         region: "world",
-        lat: -22.9711, lng: -43.1822,
-        img: "https://wikimedia.org",
-        clue: "Iconic black-and-white Portuguese wave pavement mosaic along a South Atlantic crescent beach."
-    },
-    {
-        name: "Oia, Santorini, Greece",
-        region: "world",
-        lat: 36.4618, lng: 25.3753,
-        img: "https://wikimedia.org",
-        clue: "Whitewashed Cycladic cliffside buildings and cobalt-blue domes overlooking an Aegean volcanic caldera."
-    },
-    {
-        name: "Manhattan, New York City, USA",
-        region: "na",
-        lat: 40.7580, lng: -73.9855,
-        img: "https://wikimedia.org",
-        clue: "Yellow medallion cabs, massive LED theater marquees, and dense midtown skyscrapers."
+        lat: 48.8584, lng: 2.2945,
+        theme: "paris",
+        sign: "RUE DE RIVOLI",
+        driving: "right",
+        clue: "Wrought-iron lattice tower rising above cream limestone avenues and European blue street plaques."
     },
     {
         name: "Banff National Park, Alberta, Canada",
         region: "na",
         lat: 51.4254, lng: -116.1773,
-        img: "https://wikimedia.org",
-        clue: "Glacial turquoise rock-flour lake framed by jagged Canadian Rocky Mountain peaks and lodgepole pines."
+        theme: "banff",
+        sign: "HWY 1 WEST",
+        driving: "right",
+        clue: "Turquoise glacial lake framed by jagged Rocky Mountain peaks and evergreen pine forests."
     },
     {
-        name: "Lunenburg, Nova Scotia, Canada",
+        name: "Manhattan, New York City, USA",
         region: "na",
-        lat: 44.3769, lng: -64.3095,
-        img: "https://wikimedia.org",
-        clue: "Brightly painted wooden maritime waterfront buildings along Atlantic Canada's South Shore."
+        lat: 40.7580, lng: -73.9855,
+        theme: "nyc",
+        sign: "BROADWAY & 42 ST",
+        driving: "right",
+        clue: "Yellow medallion taxis, towering glass skyscrapers, and glowing theater billboards."
     },
     {
-        name: "Sydney Harbour, Australia",
+        name: "Giza Plateau, Cairo, Egypt",
         region: "world",
-        lat: -33.8568, lng: 151.2153,
-        img: "https://wikimedia.org",
-        clue: "White precast concrete sail shells sitting on Bennelong Point in the Southern Hemisphere."
+        lat: 29.9792, lng: 31.1342,
+        theme: "egypt",
+        sign: "الجيزة",
+        driving: "right",
+        clue: "Three colossal ancient limestone pyramids rising out of golden Sahara desert dunes."
     },
     {
-        name: "Edinburgh Old Town, Scotland, UK",
-        region: "street",
-        lat: 55.9497, lng: -3.1905,
-        img: "https://wikimedia.org",
-        clue: "Curving terraced Victorian stone storefronts, double-decker buses on the left, and Scottish tenements."
-    },
-    {
-        name: "Cusco, Peru",
-        region: "street",
-        lat: -13.5167, lng: -71.9788,
-        img: "https://wikimedia.org",
-        clue: "Spanish colonial stone arcades built atop Inca foundations high in the Peruvian Andes."
-    },
-    {
-        name: "Amsterdam Canal Ring, Netherlands",
-        region: "street",
-        lat: 52.3676, lng: 4.9041,
-        img: "https://wikimedia.org",
-        clue: "Narrow gabled brick canal houses, brick-paved bridges, and Dutch commuter bicycles locked to railings."
-    },
-    {
-        name: "Seoul, South Korea",
-        region: "street",
-        lat: 37.5665, lng: 126.9780,
-        img: "https://wikimedia.org",
-        clue: "Right-hand driving, dense Hangul vertical shop signs, and bustling night street-food stalls."
-    },
-    {
-        name: "Marrakech Medina, Morocco",
-        region: "street",
-        lat: 31.6295, lng: -7.9811,
-        img: "https://wikimedia.org",
-        clue: "Terracotta-red adobe walls, cedar latticework shading a North African market alley, and Arabic/French signage."
+        name: "Santorini, Greece",
+        region: "world",
+        lat: 36.4618, lng: 25.3753,
+        theme: "greece",
+        sign: "ΟΙΑ • ΘΗΡΑ",
+        driving: "right",
+        clue: "Whitewashed cliffside villas with cobalt-blue domes overlooking a deep Aegean sea caldera."
     },
     {
         name: "San Francisco, California, USA",
         region: "na",
-        lat: 37.7989, lng: -122.4098,
-        img: "https://wikimedia.org",
-        clue: "International Orange Art Deco suspension towers spanning a foggy Pacific bay strait."
+        lat: 37.8199, lng: -122.4783,
+        theme: "sf",
+        sign: "US-101 NORTH",
+        driving: "right",
+        clue: "International Orange Art Deco suspension bridge spanning a foggy Pacific bay strait."
     },
     {
-        name: "Chefchaouen, Morocco",
+        name: "Reykjavik, Iceland",
         region: "world",
-        lat: 35.1688, lng: -5.2636,
-        img: "https://wikimedia.org",
-        clue: "Stepped stone alleyways washed in vivid cerulean and sky-blue lime paint in the Rif Mountains."
+        lat: 64.1417, lng: -21.9266,
+        theme: "iceland",
+        sign: "LAUGAVEGUR",
+        driving: "right",
+        clue: "Colorful corrugated-metal Nordic houses beneath a volcanic basalt church spire and aurora skies."
     },
     {
-        name: "Quebec City, Quebec, Canada",
+        name: "Rio de Janeiro, Brazil",
+        region: "world",
+        lat: -22.9519, lng: -43.2105,
+        theme: "rio",
+        sign: "COPACABANA",
+        driving: "right",
+        clue: "Steep granite peaks overlooking a crescent tropical beach and black-and-white wave boardwalk."
+    },
+    {
+        name: "London, United Kingdom",
+        region: "world",
+        lat: 51.5007, lng: -0.1246,
+        theme: "london",
+        sign: "WESTMINSTER SW1",
+        driving: "left",
+        clue: "Left-hand traffic with red double-decker buses beside a Gothic clock tower on the River Thames."
+    },
+    {
+        name: "Toronto, Ontario, Canada",
         region: "na",
-        lat: 46.8123, lng: -71.2045,
-        img: "https://wikimedia.org",
-        clue: "Copper-roofed Loire-style grand railway hotel towering above fortified French-Canadian cobblestone streets."
-    },
-    {
-        name: "Venice, Italy",
-        region: "world",
-        lat: 45.4340, lng: 12.3388,
-        img: "https://wikimedia.org",
-        clue: "Gothic Venetian palazzos, striped wooden mooring poles, and water taxis along an S-shaped lagoon canal."
+        lat: 43.6426, lng: -79.3871,
+        theme: "toronto",
+        sign: "FRONT ST W",
+        driving: "right",
+        clue: "Concrete observation tower with a sky-pod needle overlooking Lake Ontario and downtown towers."
     }
 ];
 
-// --- INITIALIZE LEAFLET DARK WORLD MAP ---
-const map = L.map('map', {
-    center: [20, 0],
-    zoom: 2,
-    worldCopyJump: true
-});
+// --- SIMPLIFIED CONTINENT POLYGONS (Lng, Lat) FOR INTERACTIVE DARK VECTOR MAP ---
+const CONTINENTS = [
+    // North America
+    [[-168,65],[-140,70],[-110,74],[-82,72],[-65,60],[-53,47],[-64,44],[-70,41],[-81,25],[-90,21],[-84,10],[-78,8],[-95,16],[-106,22],[-117,32],[-125,49],[-138,59],[-152,60],[-168,65]],
+    // Greenland
+    [[-55,60],[-43,60],[-20,70],[-22,82],[-60,81],[-72,76],[-55,60]],
+    // South America
+    [[-78,9],[-62,10],[-50,0],[-35,-6],[-38,-15],[-42,-23],[-53,-33],[-66,-45],[-68,-55],[-74,-52],[-72,-35],[-71,-18],[-81,-5],[-78,9]],
+    // Europe
+    [[-9,36],[-9,43],[-4,48],[2,51],[8,54],[10,58],[5,61],[15,68],[28,71],[42,67],[50,55],[40,45],[28,41],[23,37],[15,38],[12,44],[3,43],[-5,36],[-9,36]],
+    // UK & Ireland
+    [[-6,50],[1,51],[0,55],[-4,58],[-6,56],[-6,50]],
+    // Africa
+    [[-17,15],[-6,35],[10,37],[25,32],[33,31],[43,12],[51,12],[41,-2],[40,-15],[33,-26],[20,-35],[16,-28],[12,-6],[8,4],[-8,5],[-17,15]],
+    // Asia
+    [[28,41],[42,42],[52,38],[60,25],[72,21],[78,8],[88,22],[100,14],[104,1],[109,12],[108,21],[121,25],[122,32],[129,35],[131,43],[142,53],[160,60],[178,66],[140,73],[105,77],[72,72],[58,68],[50,55],[40,45],[28,41]],
+    // Japan
+    [[130,31],[136,34],[141,38],[145,44],[140,42],[136,36],[130,31]],
+    // Australia
+    [[114,-22],[122,-14],[131,-12],[136,-13],[142,-11],[150,-22],[153,-28],[149,-37],[138,-35],[130,-32],[115,-34],[114,-22]],
+    // New Zealand
+    [[167,-46],[174,-41],[178,-37],[173,-35],[172,-42],[167,-46]],
+    // Iceland
+    [[-24,64],[-14,64],[-14,66],[-24,66],[-24,64]]
+];
 
-L.tileLayer('https://{s}about:sanitized{z}/{x}/{y}{r}.png', {
-    attribution: '&copy; OpenStreetMap &copy; CARTO',
-    subdomains: 'abcd',
-    maxZoom: 19
-}).addTo(map);
+// --- CANVAS & STATE SETUP ---
+const sceneCanvas = document.getElementById('scene-canvas');
+const sCtx = sceneCanvas.getContext('2d');
+const mapCanvas = document.getElementById('map-canvas');
+const mCtx = mapCanvas.getContext('2d');
 
-// Custom Neon Markers
-const guessIcon = L.divIcon({
-    className: 'custom-pin',
-    html: `<div style="width:18px;height:18px;border-radius:50%;background:#b026ff;border:3px solid #fff;box-shadow:0 0 14px #b026ff;"></div>`,
-    iconSize: [18, 18],
-    iconAnchor: [9, 9]
-});
-
-const actualIcon = L.divIcon({
-    className: 'actual-pin',
-    html: `<div style="width:20px;height:20px;border-radius:50%;background:#00ff66;border:3px solid #fff;box-shadow:0 0 16px #00ff66;"></div>`,
-    iconSize: [20, 20],
-    iconAnchor: [10, 10]
-});
-
-// --- GAME STATE ---
 let deck = [];
 let round = 1;
 let totalScore = 0;
 let currentLoc = null;
-let guessMarker = null;
-let actualMarker = null;
-let resultLine = null;
 let roundGuessed = false;
 let timerInterval = null;
 let timeLeft = 0;
 
-// Photo Pan & Zoom State
-let imgScale = 1;
-let imgX = 0;
-let imgY = 0;
-let isDragging = false;
-let dragStartX = 0;
-let dragStartY = 0;
+// Scene Pan/Zoom
+let sZoom = 1, sPanX = 0, sPanY = 0;
+let sDrag = false, sStartX = 0, sStartY = 0;
 
-const imgEl = document.getElementById('location-img');
-const viewport = document.getElementById('viewport');
-const guessBtn = document.getElementById('guess-btn');
-const resultCard = document.getElementById('result-card');
-const clueText = document.getElementById('clue-text');
+// Map Pan/Zoom & Pins
+let mZoom = 1, mPanX = 0, mPanY = 0;
+let mDrag = false, mMoved = false, mStartX = 0, mStartY = 0;
+let guessCoord = null; // { lat, lng }
 
-function updateImgTransform() {
-    imgEl.style.transform = `translate(${imgX}px, ${imgY}px) scale(${imgScale})`;
+// --- SCENE RENDERER (CUSTOM ARCHITECTURAL & LANDMARK ART) ---
+function drawLocationScene() {
+    const w = sceneCanvas.width;
+    const h = sceneCanvas.height;
+    sCtx.clearRect(0, 0, w, h);
+    if (!currentLoc) return;
+
+    sCtx.save();
+    sCtx.translate(w / 2 + sPanX, h / 2 + sPanY);
+    sCtx.scale(sZoom, sZoom);
+    sCtx.translate(-w / 2, -h / 2);
+
+    const t = currentLoc.theme;
+
+    // Sky Backdrop
+    const sky = sCtx.createLinearGradient(0, 0, 0, h * 0.7);
+    if (t === 'tokyo' || t === 'nyc' || t === 'iceland') {
+        sky.addColorStop(0, '#070417');
+        sky.addColorStop(1, '#261447');
+    } else if (t === 'egypt' || t === 'rio') {
+        sky.addColorStop(0, '#1e62d0');
+        sky.addColorStop(1, '#87cefa');
+    } else if (t === 'sf' || t === 'london' || t === 'lighthouse') {
+        sky.addColorStop(0, '#4a607a');
+        sky.addColorStop(1, '#b8c6db');
+    } else {
+        sky.addColorStop(0, '#1b4f72');
+        sky.addColorStop(1, '#5dade2');
+    }
+    sCtx.fillStyle = sky;
+    sCtx.fillRect(0, 0, w, h);
+
+    // Aurora for Iceland
+    if (t === 'iceland') {
+        const aur = sCtx.createLinearGradient(0, 40, w, 160);
+        aur.addColorStop(0, 'rgba(0,255,136,0.05)');
+        aur.addColorStop(0.5, 'rgba(0,255,136,0.38)');
+        aur.addColorStop(1, 'rgba(176,38,255,0.2)');
+        sCtx.fillStyle = aur;
+        sCtx.beginPath();
+        sCtx.moveTo(0, 120);
+        sCtx.bezierCurveTo(220, 20, 480, 180, w, 60);
+        sCtx.lineTo(w, 160);
+        sCtx.bezierCurveTo(480, 240, 220, 90, 0, 190);
+        sCtx.fill();
+    }
+
+    // Specific Landmark & Environment Art
+    if (t === 'lighthouse') {
+        // Ocean
+        sCtx.fillStyle = '#154360';
+        sCtx.fillRect(0, 250, w, 100);
+        // Granite Rocks
+        sCtx.fillStyle = '#7f8c8d';
+        sCtx.beginPath();
+        sCtx.moveTo(0, h); sCtx.lineTo(0, 310); sCtx.quadraticCurveTo(240, 270, 460, 320);
+        sCtx.quadraticCurveTo(600, 290, w, 340); sCtx.lineTo(w, h); sCtx.fill();
+        // Peggy's Cove White & Red Lighthouse
+        sCtx.fillStyle = '#ffffff';
+        sCtx.beginPath();
+        sCtx.moveTo(335, 295); sCtx.lineTo(350, 145); sCtx.lineTo(390, 145); sCtx.lineTo(405, 295); sCtx.fill();
+        sCtx.fillStyle = '#c0392b';
+        sCtx.fillRect(346, 120, 48, 25);
+        sCtx.beginPath(); sCtx.moveTo(342, 120); sCtx.lineTo(370, 95); sCtx.lineTo(398, 120); sCtx.fill();
+    } else if (t === 'tokyo' || t === 'nyc') {
+        // Dense Buildings + Neon Billboards
+        const colors = t === 'tokyo' ? ['#ff2a85', '#00e5ff', '#b026ff', '#ffd700'] : ['#f1c40f', '#3498db', '#e74c3c', '#ffffff'];
+        for (let i = 0; i < 11; i++) {
+            const bx = i * 68;
+            const bh = 180 + ((i * 73) % 160);
+            sCtx.fillStyle = '#111625';
+            sCtx.fillRect(bx, 330 - bh, 62, bh);
+            // Lit Windows & Neon Signs
+            sCtx.fillStyle = colors[i % colors.length];
+            sCtx.fillRect(bx + 10, 350 - bh, 18, 70);
+            sCtx.fillStyle = 'rgba(255,255,200,0.45)';
+            for (let wy = 350 - bh; wy < 310; wy += 18) {
+                sCtx.fillRect(bx + 36, wy, 16, 8);
+            }
+        }
+    } else if (t === 'paris') {
+        // Eiffel Tower Silhouette
+        sCtx.strokeStyle = '#3d352e';
+        sCtx.lineWidth = 5;
+        sCtx.beginPath();
+        sCtx.moveTo(270, 330); sCtx.quadraticCurveTo(345, 220, 355, 65);
+        sCtx.moveTo(450, 330); sCtx.quadraticCurveTo(375, 220, 365, 65);
+        sCtx.moveTo(315, 250); sCtx.lineTo(405, 250);
+        sCtx.moveTo(338, 175); sCtx.lineTo(382, 175);
+        sCtx.stroke();
+        // Haussmann Buildings
+        sCtx.fillStyle = '#d5c7a9';
+        sCtx.fillRect(0, 210, 220, 130);
+        sCtx.fillRect(500, 210, 220, 130);
+    } else if (t === 'banff') {
+        // Jagged Rocky Mountains
+        sCtx.fillStyle = '#5d6d7e';
+        const peaks = [[0,300,140,110,290,300],[180,300,350,80,520,300],[410,300,580,120,720,300]];
+        peaks.forEach(p => {
+            sCtx.beginPath(); sCtx.moveTo(p[0],p[1]); sCtx.lineTo(p[2],p[3]); sCtx.lineTo(p[4],p[5]); sCtx.fill();
+            // Snow caps
+            sCtx.fillStyle = '#ffffff';
+            sCtx.beginPath(); sCtx.moveTo(p[2],p[3]); sCtx.lineTo(p[2]-42,p[3]+55); sCtx.lineTo(p[2]+42,p[3]+55); sCtx.fill();
+            sCtx.fillStyle = '#5d6d7e';
+        });
+        // Glacial Turquoise Lake
+        sCtx.fillStyle = '#1abc9c';
+        sCtx.fillRect(0, 290, w, 90);
+    } else if (t === 'egypt') {
+        // Desert & 3 Pyramids
+        sCtx.fillStyle = '#e59866';
+        sCtx.fillRect(0, 280, w, 180);
+        sCtx.fillStyle = '#d35400';
+        [[110,290,240,140,370,290],[310,295,430,165,550,295],[500,300,580,215,660,300]].forEach(p => {
+            sCtx.beginPath(); sCtx.moveTo(p[0],p[1]); sCtx.lineTo(p[2],p[3]); sCtx.lineTo(p[4],p[5]); sCtx.fill();
+        });
+    } else if (t === 'greece') {
+        // Aegean Sea + White & Blue Cycladic Villas
+        sCtx.fillStyle = '#1f618d';
+        sCtx.fillRect(0, 220, w, 240);
+        for (let i = 0; i < 7; i++) {
+            const vx = 60 + i * 90;
+            const vy = 190 + (i % 3) * 35;
+            sCtx.fillStyle = '#ffffff';
+            sCtx.fillRect(vx, vy, 75, 55);
+            sCtx.fillStyle = '#2980b9';
+            sCtx.beginPath(); sCtx.arc(vx + 37, vy, 24, Math.PI, 0); sCtx.fill();
+        }
+    } else if (t === 'sf') {
+        // Bay + Golden Gate Bridge
+        sCtx.fillStyle = '#2874a6';
+        sCtx.fillRect(0, 290, w, 170);
+        sCtx.fillStyle = '#c0392b';
+        sCtx.fillRect(180, 110, 18, 220);
+        sCtx.fillRect(510, 130, 16, 200);
+        sCtx.fillRect(0, 245, w, 12);
+        sCtx.strokeStyle = '#c0392b'; sCtx.lineWidth = 4;
+        sCtx.beginPath();
+        sCtx.moveTo(0, 220); QCurve(189, 115, 355, 245, 518, 135);
+        sCtx.stroke();
+    } else if (t === 'toronto') {
+        // CN Tower + Skyline
+        sCtx.fillStyle = '#1c2833';
+        for (let i = 0; i < 9; i++) sCtx.fillRect(i * 80, 220 + (i % 3) * 25, 65, 130);
+        sCtx.fillStyle = '#d5d8dc';
+        sCtx.beginPath(); sCtx.moveTo(345, 340); sCtx.lineTo(356, 70); sCtx.lineTo(364, 70); sCtx.lineTo(375, 340); sCtx.fill();
+        sCtx.fillStyle = '#ffffff';
+        sCtx.fillRect(340, 145, 40, 14);
+    } else {
+        // City / Coastal Houses (Iceland, Rio, London)
+        if (t === 'rio') {
+            sCtx.fillStyle = '#2e86c1'; sCtx.fillRect(0, 240, w, 80);
+            sCtx.fillStyle = '#f5cba7'; sCtx.fillRect(0, 300, w, 60);
+        }
+        const houseColors = t === 'iceland' ? ['#e74c3c','#3498db','#f1c40f','#2ecc71'] : ['#8e44ad','#d35400','#7f8c8d','#c0392b'];
+        for (let i = 0; i < 8; i++) {
+            sCtx.fillStyle = houseColors[i % houseColors.length];
+            sCtx.fillRect(20 + i * 88, 215, 76, 115);
+            sCtx.fillStyle = '#ecf0f1';
+            sCtx.fillRect(36 + i * 88, 238, 18, 24);
+        }
+    }
+
+    // Foreground Road with Authentic Lane Markings!
+    sCtx.fillStyle = '#1c1c24';
+    sCtx.beginPath();
+    sCtx.moveTo(0, 330); sCtx.lineTo(w, 330); sCtx.lineTo(w, h); sCtx.lineTo(0, h);
+    sCtx.fill();
+
+    // Center Road Line (Yellow in Americas, White in Europe/Asia)
+    sCtx.strokeStyle = currentLoc.region === 'na' ? '#f1c40f' : '#ffffff';
+    sCtx.lineWidth = 4;
+    sCtx.setLineDash([22, 18]);
+    sCtx.beginPath();
+    sCtx.moveTo(w / 2, 332);
+    sCtx.lineTo(w / 2, h);
+    sCtx.stroke();
+    sCtx.setLineDash([]);
+
+    // Street Signpost Clue on Right Side
+    sCtx.fillStyle = '#bdc3c7';
+    sCtx.fillRect(565, 255, 6, 95);
+    sCtx.fillStyle = '#145a32';
+    sCtx.fillRect(495, 240, 145, 30);
+    sCtx.strokeStyle = '#ffffff'; sCtx.lineWidth = 2;
+    sCtx.strokeRect(495, 240, 145, 30);
+    sCtx.fillStyle = '#ffffff';
+    sCtx.font = "bold 12px 'Orbitron', sans-serif";
+    sCtx.textAlign = 'center';
+    sCtx.fillText(currentLoc.sign, 567, 259);
+
+    // Driving Side Indicator Car
+    const carX = currentLoc.driving === 'left' ? 240 : 450;
+    sCtx.fillStyle = currentLoc.theme === 'london' ? '#c0392b' : (currentLoc.theme === 'nyc' ? '#f1c40f' : '#00e5ff');
+    sCtx.fillRect(carX - 24, 365, 48, currentLoc.theme === 'london' ? 38 : 22);
+
+    sCtx.restore();
 }
 
-document.getElementById('zoom-in').onclick = () => {
-    imgScale = Math.min(3.5, imgScale + 0.45);
-    updateImgTransform();
-};
-document.getElementById('zoom-out').onclick = () => {
-    imgScale = Math.max(1, imgScale - 0.45);
-    if (imgScale === 1) { imgX = 0; imgY = 0; }
-    updateImgTransform();
-};
-document.getElementById('zoom-reset').onclick = () => {
-    imgScale = 1; imgX = 0; imgY = 0;
-    updateImgTransform();
-};
+function QCurve(x1, y1, mx, my, x2, y2) {
+    sCtx.quadraticCurveTo(x1, y1, mx, my);
+    sCtx.quadraticCurveTo(x2, y2, 720, 220);
+}
 
-viewport.addEventListener('pointerdown', (e) => {
-    if (imgScale <= 1) return;
-    isDragging = true;
-    dragStartX = e.clientX - imgX;
-    dragStartY = e.clientY - imgY;
+// --- INTERACTIVE VECTOR WORLD MAP ---
+function latLngToMap(lat, lng) {
+    const w = mapCanvas.width;
+    const h = mapCanvas.height;
+    const baseX = ((lng + 180) / 360) * w;
+    const baseY = ((90 - lat) / 180) * h;
+    return {
+        x: w / 2 + (baseX - w / 2) * mZoom + mPanX,
+        y: h / 2 + (baseY - h / 2) * mZoom + mPanY
+    };
+}
+
+function mapToLatLng(px, py) {
+    const w = mapCanvas.width;
+    const h = mapCanvas.height;
+    const baseX = (px - mPanX - w / 2) / mZoom + w / 2;
+    const baseY = (py - mPanY - h / 2) / mZoom + h / 2;
+    const lng = Math.max(-180, Math.min(180, (baseX / w) * 360 - 180));
+    const lat = Math.max(-85, Math.min(85, 90 - (baseY / h) * 180));
+    return { lat, lng };
+}
+
+function drawWorldMap() {
+    const w = mapCanvas.width;
+    const h = mapCanvas.height;
+    mCtx.clearRect(0, 0, w, h);
+
+    // Dark Ocean
+    mCtx.fillStyle = '#070210';
+    mCtx.fillRect(0, 0, w, h);
+
+    // Lat/Lng Gridlines
+    mCtx.strokeStyle = 'rgba(176, 38, 255, 0.14)';
+    mCtx.lineWidth = 1;
+    for (let lng = -150; lng <= 150; lng += 30) {
+        const p1 = latLngToMap(85, lng);
+        const p2 = latLngToMap(-85, lng);
+        mCtx.beginPath(); mCtx.moveTo(p1.x, p1.y); mCtx.lineTo(p2.x, p2.y); mCtx.stroke();
+    }
+    for (let lat = -60; lat <= 60; lat += 30) {
+        const p1 = latLngToMap(lat, -180);
+        const p2 = latLngToMap(lat, 180);
+        mCtx.beginPath(); mCtx.moveTo(p1.x, p1.y); mCtx.lineTo(p2.x, p2.y); mCtx.stroke();
+    }
+
+    // Continents
+    mCtx.fillStyle = '#1b0b2e';
+    mCtx.strokeStyle = '#9d4edd';
+    mCtx.lineWidth = 1.6;
+    CONTINENTS.forEach(poly => {
+        mCtx.beginPath();
+        poly.forEach(([lng, lat], idx) => {
+            const pt = latLngToMap(lat, lng);
+            if (idx === 0) mCtx.moveTo(pt.x, pt.y);
+            else mCtx.lineTo(pt.x, pt.y);
+        });
+        mCtx.closePath();
+        mCtx.fill();
+        mCtx.stroke();
+    });
+
+    // Result Dashed Line
+    if (roundGuessed && guessCoord && currentLoc) {
+        const p1 = latLngToMap(guessCoord.lat, guessCoord.lng);
+        const p2 = latLngToMap(currentLoc.lat, currentLoc.lng);
+        mCtx.strokeStyle = '#ffffff';
+        mCtx.lineWidth = 2.5;
+        mCtx.setLineDash([6, 6]);
+        mCtx.beginPath(); mCtx.moveTo(p1.x, p1.y); mCtx.lineTo(p2.x, p2.y); mCtx.stroke();
+        mCtx.setLineDash([]);
+    }
+
+    // Player Guess Pin
+    if (guessCoord) {
+        const p = latLngToMap(guessCoord.lat, guessCoord.lng);
+        mCtx.fillStyle = '#b026ff';
+        mCtx.strokeStyle = '#ffffff';
+        mCtx.lineWidth = 2.5;
+        mCtx.beginPath(); mCtx.arc(p.x, p.y, 7, 0, Math.PI * 2); mCtx.fill(); mCtx.stroke();
+    }
+
+    // Actual Location Pin
+    if (roundGuessed && currentLoc) {
+        const p = latLngToMap(currentLoc.lat, currentLoc.lng);
+        mCtx.fillStyle = '#00ff66';
+        mCtx.strokeStyle = '#ffffff';
+        mCtx.lineWidth = 2.5;
+        mCtx.beginPath(); mCtx.arc(p.x, p.y, 8, 0, Math.PI * 2); mCtx.fill(); mCtx.stroke();
+    }
+}
+
+// --- MAP INTERACTIONS ---
+mapCanvas.addEventListener('pointerdown', (e) => {
+    mDrag = true;
+    mMoved = false;
+    mStartX = e.clientX - mPanX;
+    mStartY = e.clientY - mPanY;
 });
+
 window.addEventListener('pointermove', (e) => {
-    if (!isDragging) return;
-    imgX = e.clientX - dragStartX;
-    imgY = e.clientY - dragStartY;
-    updateImgTransform();
-});
-window.addEventListener('pointerup', () => { isDragging = false; });
-
-// Drop Pin on Map Click
-map.on('click', (e) => {
-    if (roundGuessed) return;
-    if (guessMarker) map.removeLayer(guessMarker);
-    guessMarker = L.marker(e.latlng, { icon: guessIcon }).addTo(map);
-    guessBtn.disabled = false;
-    guessBtn.textContent = "LOCK IN GUESS";
+    if (mDrag) {
+        if (Math.abs(e.clientX - mStartX - mPanX) > 4 || Math.abs(e.clientY - mStartY - mPanY) > 4) mMoved = true;
+        mPanX = e.clientX - mStartX;
+        mPanY = e.clientY - mStartY;
+        drawWorldMap();
+    }
+    if (sDrag) {
+        sPanX = e.clientX - sStartX;
+        sPanY = e.clientY - sStartY;
+        drawLocationScene();
+    }
 });
 
-// Haversine Distance in Kilometers
+window.addEventListener('pointerup', (e) => {
+    if (mDrag && !mMoved && !roundGuessed) {
+        const rect = mapCanvas.getBoundingClientRect();
+        const scaleX = mapCanvas.width / rect.width;
+        const scaleY = mapCanvas.height / rect.height;
+        const px = (e.clientX - rect.left) * scaleX;
+        const py = (e.clientY - rect.top) * scaleY;
+        guessCoord = mapToLatLng(px, py);
+        document.getElementById('guess-btn').disabled = false;
+        document.getElementById('guess-btn').textContent = "LOCK IN GUESS";
+        drawWorldMap();
+    }
+    mDrag = false;
+    sDrag = false;
+});
+
+document.getElementById('m-zoom-in').onclick = () => { mZoom = Math.min(6, mZoom * 1.45); drawWorldMap(); };
+document.getElementById('m-zoom-out').onclick = () => {
+    mZoom = Math.max(1, mZoom / 1.45);
+    if (mZoom === 1) { mPanX = 0; mPanY = 0; }
+    drawWorldMap();
+};
+
+// Scene Pan/Zoom Controls
+document.getElementById('scene-viewport').addEventListener('pointerdown', (e) => {
+    if (sZoom <= 1) return;
+    sDrag = true;
+    sStartX = e.clientX - sPanX;
+    sStartY = e.clientY - sPanY;
+});
+document.getElementById('s-zoom-in').onclick = () => { sZoom = Math.min(3, sZoom + 0.4); drawLocationScene(); };
+document.getElementById('s-zoom-out').onclick = () => {
+    sZoom = Math.max(1, sZoom - 0.4);
+    if (sZoom === 1) { sPanX = 0; sPanY = 0; }
+    drawLocationScene();
+};
+document.getElementById('s-zoom-reset').onclick = () => { sZoom = 1; sPanX = 0; sPanY = 0; drawLocationScene(); };
+
+// --- SCORING & ROUND PROGRESSION ---
 function calcDistanceKm(lat1, lon1, lat2, lon2) {
     const R = 6371;
     const dLat = (lat2 - lat1) * Math.PI / 180;
     const dLon = (lon2 - lon1) * Math.PI / 180;
-    const a = Math.sin(dLat / 2) ** 2 +
-              Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-              Math.sin(dLon / 2) ** 2;
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
     return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
-
-// GeoGuessr Exponential Score Formula (Max 5,000 pts)
-function calcGeoScore(distKm, isRegional) {
-    const scale = isRegional ? 600 : 2000;
-    if (distKm < 0.15) return 5000;
-    return Math.round(5000 * Math.exp(-distKm / scale));
 }
 
 function startMatch() {
@@ -633,11 +914,7 @@ function startMatch() {
     document.getElementById('final-modal').classList.remove('active');
 
     const mode = document.getElementById('mode-select').value;
-    let pool = LOCATIONS;
-    if (mode === 'street') pool = LOCATIONS.filter(l => l.region === 'street');
-    else if (mode === 'na') pool = LOCATIONS.filter(l => l.region === 'na');
-
-    // Shuffle and pick 5 unique locations
+    const pool = mode === 'na' ? LOCATIONS.filter(l => l.region === 'na') : LOCATIONS;
     deck = [...pool].sort(() => Math.random() - 0.5).slice(0, 5);
     loadRound();
 }
@@ -645,29 +922,23 @@ function startMatch() {
 function loadRound() {
     clearInterval(timerInterval);
     roundGuessed = false;
+    guessCoord = null;
     currentLoc = deck[round - 1];
 
     document.getElementById('round-num').textContent = round;
-    resultCard.classList.remove('active');
-    guessBtn.style.display = 'block';
-    guessBtn.disabled = true;
-    guessBtn.textContent = "CLICK MAP TO DROP PIN";
+    document.getElementById('result-card').classList.remove('active');
+    const gBtn = document.getElementById('guess-btn');
+    gBtn.style.display = 'block';
+    gBtn.disabled = true;
+    gBtn.textContent = "CLICK MAP TO DROP PIN";
 
-    // Reset Photo
-    imgScale = 1; imgX = 0; imgY = 0;
-    updateImgTransform();
-    imgEl.src = currentLoc.img;
-    clueText.textContent = "Inspect the image or click 'Reveal Clue' if you need a regional hint.";
+    sZoom = 1; sPanX = 0; sPanY = 0;
+    mZoom = 1; mPanX = 0; mPanY = 0;
 
-    // Clear Map Layers & Reset View
-    if (guessMarker) { map.removeLayer(guessMarker); guessMarker = null; }
-    if (actualMarker) { map.removeLayer(actualMarker); actualMarker = null; }
-    if (resultLine) { map.removeLayer(resultLine); resultLine = null; }
+    document.getElementById('clue-text').textContent = "Inspect the skyline, road markings, signs, and terrain—or click 'Reveal Clue'.";
+    drawLocationScene();
+    drawWorldMap();
 
-    const isNA = document.getElementById('mode-select').value === 'na';
-    map.setView(isNA ? [42, -96] : [20, 0], isNA ? 3 : 2);
-
-    // Optional Countdown Timer
     const timerSec = parseInt(document.getElementById('timer-select').value);
     const timerPill = document.getElementById('timer-pill');
     if (timerSec > 0) {
@@ -679,7 +950,7 @@ function loadRound() {
             document.getElementById('timer-val').textContent = timeLeft;
             if (timeLeft <= 0) {
                 clearInterval(timerInterval);
-                submitGuess(true);
+                submitGuess();
             }
         }, 1000);
     } else {
@@ -687,7 +958,7 @@ function loadRound() {
     }
 }
 
-function submitGuess(timedOut = false) {
+function submitGuess() {
     if (roundGuessed) return;
     roundGuessed = true;
     clearInterval(timerInterval);
@@ -695,62 +966,44 @@ function submitGuess(timedOut = false) {
     let pts = 0;
     let distStr = "Time Expired!";
 
-    actualMarker = L.marker([currentLoc.lat, currentLoc.lng], { icon: actualIcon }).addTo(map);
-
-    if (guessMarker) {
-        const gLatLng = guessMarker.getLatLng();
-        const dist = calcDistanceKm(gLatLng.lat, gLatLng.lng, currentLoc.lat, currentLoc.lng);
+    if (guessCoord) {
+        const dist = calcDistanceKm(guessCoord.lat, guessCoord.lng, currentLoc.lat, currentLoc.lng);
         const isNA = document.getElementById('mode-select').value === 'na';
-        pts = calcGeoScore(dist, isNA);
-
-        distStr = dist < 1
-            ? `${Math.round(dist * 1000)} m away`
-            : `${Math.round(dist).toLocaleString()} km away`;
-
-        resultLine = L.polyline([gLatLng, [currentLoc.lat, currentLoc.lng]], {
-            color: '#e0aaff',
-            weight: 3,
-            dashArray: '8, 8'
-        }).addTo(map);
-
-        const bounds = L.latLngBounds([gLatLng, [currentLoc.lat, currentLoc.lng]]);
-        map.fitBounds(bounds, { padding: [50, 50], maxZoom: 7 });
-    } else {
-        map.setView([currentLoc.lat, currentLoc.lng], 5);
+        pts = dist < 50 ? 5000 : Math.round(5000 * Math.exp(-dist / (isNA ? 800 : 2200)));
+        distStr = `${Math.round(dist).toLocaleString()} km away`;
     }
 
     totalScore += pts;
     document.getElementById('total-score').textContent = totalScore.toLocaleString();
 
-    guessBtn.style.display = 'none';
-    resultCard.classList.add('active');
+    mZoom = 1; mPanX = 0; mPanY = 0;
+    drawWorldMap();
+
+    document.getElementById('guess-btn').style.display = 'none';
+    document.getElementById('result-card').classList.add('active');
     document.getElementById('result-loc').textContent = currentLoc.name;
     document.getElementById('result-stats').textContent = `${distStr}  •  +${pts.toLocaleString()} pts`;
     document.getElementById('score-bar').style.width = `${(pts / 5000) * 100}%`;
     document.getElementById('next-btn').textContent = round < 5 ? "NEXT ROUND →" : "VIEW FINAL SCORE ★";
 }
 
-guessBtn.addEventListener('click', () => submitGuess(false));
-
+document.getElementById('guess-btn').addEventListener('click', submitGuess);
 document.getElementById('next-btn').addEventListener('click', () => {
-    if (round < 5) {
-        round++;
-        loadRound();
-    } else {
+    if (round < 5) { round++; loadRound(); }
+    else {
         document.getElementById('final-score').textContent = `${totalScore.toLocaleString()} / 25,000`;
         let rank = "TOURIST";
-        if (totalScore >= 22500) rank = "WORLD CHAMPION";
-        else if (totalScore >= 18000) rank = "MASTER NAVIGATOR";
-        else if (totalScore >= 12000) rank = "GLOBE TROTTER";
+        if (totalScore >= 22000) rank = "WORLD CHAMPION";
+        else if (totalScore >= 17000) rank = "MASTER NAVIGATOR";
+        else if (totalScore >= 11000) rank = "GLOBE TROTTER";
         document.getElementById('final-rank').textContent = `RANK: ${rank}`;
         document.getElementById('final-modal').classList.add('active');
     }
 });
 
 document.getElementById('hint-btn').addEventListener('click', () => {
-    clueText.textContent = `CLUE: ${currentLoc.clue}`;
+    document.getElementById('clue-text').textContent = `CLUE: ${currentLoc.clue}`;
 });
-
 document.getElementById('play-again-btn').addEventListener('click', startMatch);
 document.getElementById('mode-select').addEventListener('change', (e) => { e.target.blur(); startMatch(); });
 document.getElementById('timer-select').addEventListener('change', (e) => { e.target.blur(); startMatch(); });
