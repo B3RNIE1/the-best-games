@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEON AKINATOR | THE BEST GAMES</title>
+    <link rel="preconnect" href="https://googleapis.com">
+    <link rel="preconnect" href="https://gstatic.com" crossorigin>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; touch-action: manipulation; }
+        body {
+            background-color: #030105; color: #ffffff;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            display: flex; flex-direction: column; align-items: center;
+            min-height: 100vh; padding: 14px;
+        }
+        .top-bar {
+            width: 100%; max-width: 780px; display: flex; flex-wrap: wrap;
+            justify-content: space-between; align-items: center; gap: 10px;
+            padding-bottom: 12px; border-bottom: 1px solid rgba(176, 38, 255, 0.4);
+            margin-bottom: 16px;
+        }
+        .btn {
+            text-decoration: none; color: #e0aaff; font-family: 'Orbitron', sans-serif;
+            font-size: 0.75rem; font-weight: 700; padding: 8px 14px;
+            border-radius: 10px; border: 1px solid rgba(176, 38, 255, 0.55);
+            background: rgba(18, 7, 29, 0.9); cursor: pointer; transition: 0.2s;
+        }
+        .btn:hover {
+            color: #fff; border-color: #fff;
+            box-shadow: 0 0 16px rgba(224, 170, 255, 0.85);
+        }
+
+        .genie-card {
+            width: 100%; max-width: 740px;
+            background: rgba(18, 7, 29, 0.92);
+            border: 2px solid #b026ff; border-radius: 20px;
+            padding: 26px;
+            box-shadow: 0 0 40px rgba(176, 38, 255, 0.4);
+            display: flex; flex-direction: column; align-items: center;
+            text-align: center; gap: 18px;
+        }
+
+        .genie-orb {
+            width: 104px; height: 104px; border-radius: 50%;
+            background: radial-gradient(circle at 35% 30%, #e0aaff, #6a0dad 65%, #19052e);
+            border: 3px solid #ffd700;
+            box-shadow: 0 0 32px rgba(176, 38, 255, 0.8), 0 0 16px rgba(255, 215, 0, 0.5);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 3.3rem;
+            animation: floatGenie 2.6s ease-in-out infinite;
+        }
+
+        @keyframes floatGenie {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-7px); }
+        }
+
+        .q-counter {
+            font-family: 'Orbitron', sans-serif; font-size: 0.78rem;
+            color: #00e5ff; letter-spacing: 2px;
+        }
+
+        .speech-box {
+            width: 100%; background: rgba(10, 3, 18, 0.92);
+            border: 2px solid rgba(224, 170, 255, 0.45);
+            border-radius: 16px; padding: 20px;
+            min-height: 92px; display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+        }
+
+        .question-text {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(1.05rem, 2.4vw, 1.35rem);
+            font-weight: 800; line-height: 1.4; color: #ffffff;
+        }
+
+        .confidence-wrap {
+            width: 100%; max-width: 420px;
+        }
+        .conf-label {
+            font-family: 'Orbitron', sans-serif; font-size: 0.68rem;
+            color: #cfa8ff; margin-bottom: 4px;
+            display: flex; justify-content: space-between;
+        }
+        .conf-track {
+            width: 100%; height: 10px; border-radius: 8px;
+            background: rgba(255, 255, 255, 0.12); overflow: hidden;
+        }
+        .conf-fill {
+            height: 100%; width: 5%;
+            background: linear-gradient(90deg, #b026ff, #00e5ff, #00ff66);
+            transition: width 0.3s ease;
+        }
+
+        .ans-stack {
+            width: 100%; max-width: 460px;
+            display: flex; flex-direction: column; gap: 10px;
+        }
+
+        .ans-btn {
+            padding: 14px 20px; border-radius: 12px;
+            border: 2px solid rgba(224, 170, 255, 0.4);
+            background: #160826; color: #ffffff;
+            font-family: 'Orbitron', sans-serif; font-size: 0.92rem; font-weight: 800;
+            cursor: pointer; transition: 0.15s;
+        }
+        .ans-btn:hover { transform: scale(1.02); border-color: #ffffff; }
+        .ans-btn.yes { border-color: #00ff66; color: #00ff66; }
+        .ans-btn.yes:hover { background: rgba(0, 255, 102, 0.18); }
+        .ans-btn.prob { border-color: #00e5ff; color: #00e5ff; }
+        .ans-btn.idk { border-color: #ffd700; color: #ffd700; }
+        .ans-btn.pnot { border-color: #ff9e00; color: #ff9e00; }
+        .ans-btn.no { border-color: #ff2a55; color: #ff2a55; }
+        .ans-btn.no:hover { background: rgba(255, 42, 85, 0.18); }
+
+        .guess-title {
+            font-family: 'Orbitron', sans-serif; font-size: 1.85rem;
+            font-weight: 900; color: #ffd700;
+            text-shadow: 0 0 18px rgba(255, 215, 0, 0.6);
+            margin-top: 6px;
+        }
+        .guess-desc {
+            font-size: 0.95rem; color: #cfa8ff; margin-top: 6px;
+        }
+
+        input[type="text"] {
+            width: 100%; padding: 12px 14px; border-radius: 10px;
+            border: 2px solid #b026ff; background: #12071d; color: #ffffff;
+            font-family: 'Orbitron', sans-serif; font-size: 0.86rem; outline: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">
+        <a href="index.html" class="btn">← BACK TO HUB</a>
+        <div style="font-family:'Orbitron'; font-weight:900; font-size:1.1rem; color:#ffd700; letter-spacing:2px;">
+            🔮 NEON AKINATOR
+        </div>
+        <button class="btn" id="restart-btn">NEW GAME</button>
+    </div>
+
+    <div class="genie-card" id="main-card"></div>
+
+<script>
+// --- SOUND EFFECTS ---
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playSFX(type) {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    if (type === 'tap') {
+        osc.type = 'sine'; osc.frequency.setValueAtTime(480, now); osc.frequency.exponentialRampToValueAtTime(760, now + 0.08);
+        gain.gain.setValueAtTime(0.08, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.start(now); osc.stop(now + 0.09);
+    } else if (type === 'guess') {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+            const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.type = 'triangle'; o.connect(g); g.connect(audioCtx.destination);
+            o.frequency.setValueAtTime(f, now + i * 0.08);
+            g.gain.setValueAtTime(0.11, now + i * 0.08);
+            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.35);
+            o.start(now + i * 0.08); o.stop(now + i * 0.08 + 0.35);
+        });
+    }
+}
+
+// --- TRAIT QUESTIONS ---
+const QUESTIONS = [
+    { id: 'real',       text: "Is your character/thing real (not fictional)?" },
+    { id: 'human',      text: "Is it a human (or human-shaped)?" },
+    { id: 'female',     text: "Is your character female?" },
+    { id: 'youtuber',   text: "Are they famous primarily from YouTube or streaming?" },
+    { id: 'game',       text: "Did they originate from a video game?" },
+    { id: 'nintendo',   text: "Are they associated with Nintendo?" },
+    { id: 'sega',       text: "Are they from Sonic the Hedgehog or SEGA?" },
+    { id: 'indie',      text: "Are they from an indie game (Undertale, FNAF, Minecraft, etc.)?" },
+    { id: 'horror',     text: "Are they associated with horror, creepypasta, or spooky lore?" },
+    { id: 'secret',     text: "Are they a secret, hidden, or mysterious lore character?" },
+    { id: 'movie_tv',   text: "Are they famous from movies, TV shows, or anime?" },
+    { id: 'disney',     text: "Are they from Disney or Pixar?" },
+    { id: 'anime',      text: "Are they from a Japanese anime or manga?" },
+    { id: 'superpower', text: "Do they have superpowers, magic, or supernatural abilities?" },
+    { id: 'villain',    text: "Are they a villain, antagonist, or monster?" },
+    { id: 'animal',     text: "Is it an animal or animal-like creature?" },
+    { id: 'aquatic',    text: "Does it live in water or love swimming?" },
+    { id: 'tiny',       text: "Is it microscopic or tiny in real life?" },
+    { id: 'object',     text: "Is it a non-living object, place, or food?" },
+    { id: 'meme',       text: "Are they famous as an internet meme or viral legend?" },
+    { id: 'music',      text: "Are they famous for music, singing, or rapping?" },
+    { id: 'athlete',    text: "Are they a famous athlete or sports star?" },
+    { id: 'masked',     text: "Do they hide their face or wear a mask/helmet?" },
+    { id: 'red_pink',   text: "Is red or pink one of their main colors?" },
+    { id: 'blue_cyan',  text: "Is blue or cyan one of their main colors?" },
+    { id: 'yellow',     text: "Is yellow or gold one of their main colors?" },
+    { id: 'black_dark', text: "Is black, dark gray, or shadow their main color?" }
+];
+
+// --- 65+ MAINSTREAM & NICHE DATABASE ---
+// t = list of true traits for that entry
+const BASE_ENTITIES = [
+    // Niche Gaming & Lore
+    { name: "W.D. Gaster", desc: "The mysterious royal scientist hidden in Undertale's files", emoji: "💀", t: ['game','indie','horror','secret','villain','black_dark'] },
+    { name: "Herobrine", desc: "The white-eyed legendary Minecraft creepypasta entity", emoji: "⛏️", t: ['human','game','indie','horror','secret','villain','meme','blue_cyan'] },
+    { name: "Golden Freddy", desc: "The ghostly yellow animatronic from Five Nights at Freddy's", emoji: "🐻", t: ['game','indie','horror','secret','villain','animal','yellow'] },
+    { name: "Sans", desc: "The pun-loving skeleton who judges you in Undertale", emoji: "🦴", t: ['game','indie','superpower','meme','blue_cyan'] },
+    { name: "Steve (Minecraft)", desc: "The blocky default builder from Minecraft", emoji: "🧱", t: ['human','game','indie','blue_cyan'] },
+    { name: "Enderman", desc: "Tall teleporting mob that hates eye contact in Minecraft", emoji: "👾", t: ['game','indie','horror','superpower','black_dark'] },
+    { name: "The Knight (Hollow Knight)", desc: "The silent bug warrior exploring Hallownest", emoji: "🪲", t: ['game','indie','masked','black_dark'] },
+    { name: "Peppino Spaghetti", desc: "The anxious Italian chef sprinting through Pizza Tower", emoji: "🍕", t: ['human','game','indie','meme','black_dark'] },
+    { name: "Waluigi", desc: "The lanky purple rival who still isn't playable in Smash", emoji: "🎾", t: ['human','game','nintendo','villain','meme'] },
+    { name: "Tails (Miles Prower)", desc: "Sonic's two-tailed flying fox best friend", emoji: "🦊", t: ['game','sega','animal','yellow'] },
+    { name: "Shadow the Hedgehog", desc: "The Ultimate Lifeform created by Gerald Robotnik", emoji: "🖤", t: ['game','sega','superpower','animal','red_pink','black_dark'] },
+    { name: "Metal Sonic", desc: "Dr. Eggman's robotic blue doppelgänger", emoji: "🤖", t: ['game','sega','villain','blue_cyan'] },
+    { name: "Kirby", desc: "The pink puffball who inhales enemies to copy powers", emoji: "⭐", t: ['game','nintendo','superpower','red_pink'] },
+    { name: "Pikachu", desc: "Ash's iconic Electric-type Pokémon partner", emoji: "⚡", t: ['game','nintendo','anime','superpower','animal','yellow'] },
+    { name: "Mario", desc: "Nintendo's red-capped Mushroom Kingdom hero", emoji: "🍄", t: ['human','game','nintendo','red_pink','blue_cyan'] },
+    { name: "Link", desc: "The silent green-tunic hero of Hyrule", emoji: "🗡️", t: ['human','game','nintendo','superpower'] },
+    { name: "Kratos", desc: "The Ghost of Sparta from God of War", emoji: "🪓", t: ['human','game','superpower','red_pink'] },
+    { name: "Master Chief", desc: "Spartan-117 in green Mjolnir armor from Halo", emoji: "🪖", t: ['human','game','masked'] },
+    { name: "Freddy Fazbear", desc: "The lead animatronic bear of Freddy Fazbear's Pizza", emoji: "🎩", t: ['game','indie','horror','villain','animal'] },
+    { name: "Crewmate / Impostor", desc: "The beanshaped astronauts from Among Us", emoji: "🚀", t: ['game','indie','villain','meme','masked','red_pink'] },
+
+    // Niche YouTubers & Internet Icons
+    { name: "MatPat (Game Theory)", desc: "The theorist who solved FNAF lore for over a decade", emoji: "🟢", t: ['real','human','youtuber','meme'] },
+    { name: "Technoblade", desc: "The legendary Blood God and Minecraft Bedwars champion", emoji: "👑", t: ['real','human','youtuber','animal','masked','red_pink'] },
+    { name: "CaseOh", desc: "The viral streamer known for hilarious chat roasts", emoji: "🍔", t: ['real','human','youtuber','meme','red_pink'] },
+    { name: "Mark Rober", desc: "Former NASA engineer famous for glitter bombs & squirrel mazes", emoji: "🐿️", t: ['real','human','youtuber','blue_cyan'] },
+    { name: "MrBeast", desc: "YouTuber famous for massive $1,000,000 challenges", emoji: "💰", t: ['real','human','youtuber','blue_cyan'] },
+    { name: "Dream", desc: "Minecraft speedrunner known for his white smiley mask", emoji: "🎭", t: ['real','human','youtuber','masked'] },
+    { name: "IShowSpeed", desc: "High-energy streamer famous for barking and backflips", emoji: "⚡", t: ['real','human','youtuber','meme','music'] },
+    { name: "PewDiePie", desc: "Swedish creator who led the historic 100M subscriber race", emoji: "👊", t: ['real','human','youtuber','meme','red_pink','black_dark'] },
+    { name: "Markiplier", desc: "The King of Five Nights at Freddy's on YouTube", emoji: "🎥", t: ['real','human','youtuber','horror','red_pink','black_dark'] },
+    { name: "Rick Astley", desc: "The 80s singer behind the internet's eternal Rickroll", emoji: "🕺", t: ['real','human','meme','music'] },
+    { name: "Nyan Cat", desc: "The Pop-Tart space cat leaving a rainbow trail", emoji: "🌈", t: ['animal','meme','red_pink'] },
+    { name: "Doge (Kabosu)", desc: "The iconic Shiba Inu behind 'much wow'", emoji: "🐕", t: ['real','animal','meme','yellow'] },
+
+    // Niche Creatures, Cryptids & Objects
+    { name: "Axolotl", desc: "The smiling Mexican salamander that regrows limbs", emoji: "🦎", t: ['real','animal','aquatic','meme','red_pink'] },
+    { name: "Tardigrade (Water Bear)", desc: "Microscopic 8-legged creature that survives outer space", emoji: "🔬", t: ['real','animal','aquatic','tiny','secret'] },
+    { name: "Platypus", desc: "Egg-laying duck-billed mammal that glows under UV light", emoji: "🦫", t: ['real','animal','aquatic','blue_cyan'] },
+    { name: "Mantis Shrimp", desc: "Ocean crustacean whose punch boils water", emoji: "🦐", t: ['real','animal','aquatic','superpower','red_pink'] },
+    { name: "Mothman", desc: "The red-eyed winged cryptid spotted in West Virginia", emoji: "🦋", t: ['horror','secret','animal','black_dark'] },
+    { name: "Bigfoot / Sasquatch", desc: "The elusive giant ape-like cryptid of the Pacific Northwest", emoji: "🦶", t: ['secret','animal'] },
+    { name: "The Backrooms", desc: "The endless yellow mono-carpeted liminal maze", emoji: "🟨", t: ['horror','secret','object','meme','yellow'] },
+    { name: "Rubik's Cube", desc: "The 3x3 colorful twisty puzzle invented in 1974", emoji: "🧊", t: ['real','object','red_pink','blue_cyan','yellow'] },
+    { name: "Pepperoni Pizza", desc: "The ultimate cheesy slice", emoji: "🍕", t: ['real','object','red_pink','yellow'] },
+    { name: "Black Hole", desc: "Cosmic region where gravity traps even light", emoji: "🕳️", t: ['real','object','secret','black_dark'] },
+
+    // Movies, Anime & Pop Culture
+    { name: "Goku", desc: "Earth's Saiyan defender from Dragon Ball", emoji: "🔥", t: ['human','movie_tv','anime','superpower','yellow'] },
+    { name: "Gojo Satoru", desc: "The blindfolded Limitless sorcerer from Jujutsu Kaisen", emoji: "🤞", t: ['human','movie_tv','anime','superpower','masked','blue_cyan'] },
+    { name: "Monkey D. Luffy", desc: "The rubber-bodied pirate captain seeking the One Piece", emoji: "👒", t: ['human','movie_tv','anime','superpower','red_pink'] },
+    { name: "Naruto Uzumaki", desc: "The orange-clad ninja aiming to become Hokage", emoji: "🍥", t: ['human','movie_tv','anime','superpower','yellow'] },
+    { name: "Spider-Man", desc: "Queens' web-slinging friendly neighborhood hero", emoji: "🕷️", t: ['human','movie_tv','superpower','masked','red_pink','blue_cyan'] },
+    { name: "Batman", desc: "Gotham's gadget-wielding Dark Knight", emoji: "🦇", t: ['human','movie_tv','masked','black_dark'] },
+    { name: "Darth Vader", desc: "The breathing Sith Lord of the Galactic Empire", emoji: "⚔️", t: ['human','movie_tv','disney','superpower','villain','masked','black_dark'] },
+    { name: "Bill Cipher", desc: "The one-eyed chaotic dream demon from Gravity Falls", emoji: "🔺", t: ['movie_tv','disney','superpower','villain','secret','yellow'] },
+    { name: "Elsa", desc: "Arendelle's snow-and-ice queen from Frozen", emoji: "❄️", t: ['human','female','movie_tv','disney','superpower','blue_cyan'] },
+    { name: "Stitch", desc: "Experiment 626—the chaotic blue alien from Lilo & Stitch", emoji: "🛸", t: ['movie_tv','disney','animal','blue_cyan'] },
+    { name: "Shrek", desc: "The swamp-loving green ogre", emoji: "🧅", t: ['movie_tv','meme'] },
+    { name: "Taylor Swift", desc: "Record-breaking Eras Tour pop superstar", emoji: "🎤", t: ['real','human','female','music'] },
+    { name: "Lionel Messi", desc: "World Cup-winning Argentine football legend", emoji: "⚽", t: ['real','human','athlete','blue_cyan'] },
+    { name: "LeBron James", desc: "The NBA's all-time scoring king", emoji: "🏀", t: ['real','human','athlete','yellow'] }
+];
+
+// Load any custom entries the user taught the Genie
+let customEntities = [];
+try {
+    customEntities = JSON.parse(localStorage.getItem('tbg_akinator_custom') || '[]');
+} catch (_) {}
+
+function getAllEntities() {
+    return [...BASE_ENTITIES, ...customEntities];
+}
+
+// --- GAME STATE ---
+let candidates = [];
+let askedIds = new Set();
+let history = [];
+let currentQ = null;
+let questionNum = 0;
+
+const mainCard = document.getElementById('main-card');
+
+function startGame() {
+    candidates = getAllEntities().map(ent => ({
+        ...ent,
+        score: 0
+    }));
+    askedIds.clear();
+    history = [];
+    questionNum = 0;
+    nextTurn();
+}
+
+// Pick the question that splits the top candidates closest to 50/50
+function pickBestQuestion() {
+    // Focus on top 18 scoring candidates
+    const sorted = [...candidates].sort((a, b) => b.score - a.score);
+    const topPool = sorted.slice(0, Math.min(18, sorted.length));
+
+    let bestQ = null;
+    let bestBalance = -1;
+
+    for (const q of QUESTIONS) {
+        if (askedIds.has(q.id)) continue;
+        let yesCount = 0;
+        for (const c of topPool) {
+            if (c.t.includes(q.id)) yesCount++;
+        }
+        const noCount = topPool.length - yesCount;
+        if (yesCount === 0 || noCount === 0) continue; // Doesn't separate anyone
+
+        // Balance score peaks when yesCount == noCount
+        const balance = Math.min(yesCount, noCount) / Math.max(yesCount, noCount);
+        if (balance > bestBalance) {
+            bestBalance = balance;
+            bestQ = q;
+        }
+    }
+
+    return bestQ;
+}
+
+function getConfidence() {
+    const sorted = [...candidates].sort((a, b) => b.score - a.score);
+    if (sorted.length < 2) return 100;
+    const lead = sorted[0].score - sorted[1].score;
+    return Math.min(99, Math.max(6, Math.round(12 + lead * 14)));
+}
+
+function nextTurn() {
+    const sorted = [...candidates].sort((a, b) => b.score - a.score);
+    const lead = sorted[0].score - (sorted[1] ? sorted[1].score : -99);
+
+    // Ready to guess if high confidence or out of useful questions
+    currentQ = pickBestQuestion();
+    if (!currentQ || (questionNum >= 7 && lead >= 5.5) || questionNum >= 14) {
+        showGuess(sorted[0]);
+        return;
+    }
+
+    questionNum++;
+    askedIds.add(currentQ.id);
+    const conf = getConfidence();
+
+    mainCard.innerHTML = `
+        <div class="genie-orb">🔮</div>
+        <div class="q-counter">QUESTION #${questionNum}</div>
+
+        <div class="speech-box">
+            <div class="question-text">${currentQ.text}</div>
+        </div>
+
+        <div class="confidence-wrap">
+            <div class="conf-label">
+                <span>MIND-READ PROGRESS</span>
+                <span>${conf}%</span>
+            </div>
+            <div class="conf-track">
+                <div class="conf-fill" style="width:${conf}%;"></div>
+            </div>
+        </div>
+
+        <div class="ans-stack">
+            <button class="ans-btn yes" data-val="2">YES</button>
+            <button class="ans-btn prob" data-val="1">PROBABLY / PARTIALLY</button>
+            <button class="ans-btn idk" data-val="0">DON'T KNOW</button>
+            <button class="ans-btn pnot" data-val="-1">PROBABLY NOT</button>
+            <button class="ans-btn no" data-val="-2">NO</button>
+        </div>
+
+        ${history.length > 0 ? `<button class="btn" id="undo-btn" style="font-size:0.7rem;">↩ UNDO LAST ANSWER</button>` : ''}
+    `;
+
+    document.querySelectorAll('.ans-btn').forEach(btn => {
+        btn.onclick = () => {
+            const val = parseInt(btn.dataset.val);
+            playSFX('tap');
+            history.push({
+                qId: currentQ.id,
+                scores: candidates.map(c => c.score)
+            });
+
+            // Update candidate likelihood scores
+            candidates.forEach(c => {
+                const hasTrait = c.t.includes(currentQ.id);
+                if (val === 2) c.score += hasTrait ? 2.2 : -2.6;
+                else if (val === 1) c.score += hasTrait ? 1.0 : -0.8;
+                else if (val === -1) c.score += hasTrait ? -0.8 : 1.0;
+                else if (val === -2) c.score += hasTrait ? -2.6 : 2.2;
+            });
+
+            nextTurn();
+        };
+    });
+
+    const undoBtn = document.getElementById('undo-btn');
+    if (undoBtn) {
+        undoBtn.onclick = () => {
+            const last = history.pop();
+            if (!last) return;
+            askedIds.delete(last.qId);
+            questionNum = Math.max(0, questionNum - 2);
+            candidates.forEach((c, idx) => c.score = last.scores[idx]);
+            nextTurn();
+        };
+    }
+}
+
+function showGuess(topCandidate) {
+    playSFX('guess');
+    mainCard.innerHTML = `
+        <div class="genie-orb">${topCandidate.emoji || '🧞'}</div>
+        <div class="q-counter">I HAVE READ YOUR MIND...</div>
+
+        <div class="speech-box">
+            <div style="font-size:0.85rem; color:#00e5ff; font-family:'Orbitron';">ARE YOU THINKING OF:</div>
+            <div class="guess-title">${topCandidate.name}</div>
+            <div class="guess-desc">${topCandidate.desc}</div>
+        </div>
+
+        <div class="ans-stack">
+            <button class="ans-btn yes" id="guess-right">✓ YES! YOU GUESSED IT!</button>
+            <button class="ans-btn no" id="guess-wrong">✕ NO, YOU MISSED!</button>
+        </div>
+    `;
+
+    document.getElementById('guess-right').onclick = () => {
+        playSFX('guess');
+        mainCard.innerHTML = `
+            <div class="genie-orb">🏆</div>
+            <div class="guess-title">ANOTHER VICTORY FOR THE GENIE!</div>
+            <div class="guess-desc">Guessed <b>${topCandidate.name}</b> in ${questionNum} questions!</div>
+            <button class="ans-btn yes" onclick="startGame()" style="margin-top:10px;">PLAY AGAIN</button>
+        `;
+    };
+
+    document.getElementById('guess-wrong').onclick = () => {
+        // Check if there is a close runner-up before giving up
+        const sorted = [...candidates].sort((a, b) => b.score - a.score);
+        if (sorted[1] && sorted[1].score > 0 && questionNum < 15) {
+            sorted[0].score = -999; // Eliminate wrong guess and ask 2 more questions
+            nextTurn();
+        } else {
+            showTeachScreen();
+        }
+    };
+}
+
+function showTeachScreen() {
+    mainCard.innerHTML = `
+        <div class="genie-orb">🤯</div>
+        <div class="q-counter">YOU DEFEATED THE GENIE!</div>
+        <div class="speech-box">
+            <div class="question-text" style="font-size:1.1rem;">Who or what were you thinking of?</div>
+            <div class="guess-desc">Teach me so I can guess it next time!</div>
+        </div>
+
+        <div class="ans-stack">
+            <input type="text" id="teach-name" placeholder="Name (e.g. Skibidi Toilet, Terraria, etc.)" maxlength="32">
+            <input type="text" id="teach-desc" placeholder="Short clue (e.g. Sandbox adventure game)" maxlength="50">
+            <button class="ans-btn yes" id="save-teach-btn">SAVE TO GENIE MEMORY</button>
+            <button class="btn" onclick="startGame()">SKIP &amp; PLAY AGAIN</button>
+        </div>
+    `;
+
+    document.getElementById('save-teach-btn').onclick = () => {
+        const name = document.getElementById('teach-name').value.trim();
+        const desc = document.getElementById('teach-desc').value.trim() || "Custom entry taught by you!";
+        if (!name) return;
+
+        // Inherit the traits the user answered YES to during this round!
+        const learnedTraits = [];
+        history.forEach(h => {
+            // Check if this trait helped the top score
+            const top = [...candidates].sort((a, b) => b.score - a.score)[0];
+            if (top && top.t.includes(h.qId)) learnedTraits.push(h.qId);
+        });
+
+        customEntities.push({ name, desc, emoji: '✨', t: learnedTraits });
+        localStorage.setItem('tbg_akinator_custom', JSON.stringify(customEntities));
+        playSFX('guess');
+        startGame();
+    };
+}
+
+document.getElementById('restart-btn').onclick = startGame;
+startGame();
+</script>
+</body>
+</html>
