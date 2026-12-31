@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D HIDE & SEEK | THE BEST GAMES</title>
+    <link rel="preconnect" href="https://googleapis.com">
+    <link rel="preconnect" href="https://gstatic.com" crossorigin>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+        body {
+            background-color: #030105; color: #fff;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            display: flex; flex-direction: column; align-items: center;
+            justify-content: center; min-height: 100vh; overflow: hidden;
+        }
+        .top-bar {
+            width: 100%; max-width: 960px; display: flex; flex-wrap: wrap;
+            justify-content: space-between; align-items: center; gap: 10px;
+            padding: 10px 16px; margin-bottom: 8px;
+        }
+        .btn {
+            text-decoration: none; color: #e0aaff; font-family: 'Orbitron', sans-serif;
+            font-size: 0.75rem; font-weight: 700; padding: 8px 14px;
+            border-radius: 8px; border: 1px solid rgba(176, 38, 255, 0.55);
+            background: rgba(18, 7, 29, 0.88); box-shadow: 0 0 12px rgba(176, 38, 255, 0.3);
+            cursor: pointer; transition: 0.2s;
+        }
+        .btn:hover { color: #fff; border-color: #fff; box-shadow: 0 0 18px rgba(224, 170, 255, 0.85); }
+        .btn.active-role {
+            background: linear-gradient(90deg, #6a0dad, #b026ff);
+            color: #fff; border-color: #fff;
+        }
+        select {
+            background: #12071d; color: #fff; border: 1px solid #b026ff;
+            padding: 7px 10px; border-radius: 8px; font-family: 'Orbitron', sans-serif;
+            font-size: 0.74rem; outline: none; cursor: pointer;
+        }
+        .game-frame {
+            position: relative; border: 2px solid #b026ff; border-radius: 14px;
+            box-shadow: 0 0 38px rgba(176, 38, 255, 0.5); overflow: hidden; background: #000;
+        }
+        canvas {
+            display: block; width: 960px; height: 520px;
+            max-width: 96vw; max-height: 74vh; cursor: pointer;
+        }
+        .controls-bar {
+            margin-top: 10px; font-size: 0.8rem; color: #c7b3d9; text-align: center;
+        }
+        .key {
+            display: inline-block; background: rgba(176, 38, 255, 0.25);
+            border: 1px solid rgba(224, 170, 255, 0.45); padding: 2px 7px;
+            border-radius: 5px; font-family: 'Orbitron', sans-serif;
+            font-size: 0.7rem; color: #fff; margin: 0 2px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">
+        <a href="index.html" class="btn">← BACK TO HUB</a>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <button class="btn active-role" id="role-hider">PLAY AS HIDER</button>
+            <button class="btn" id="role-seeker">PLAY AS SEEKER</button>
+            <select id="map-select">
+                <option value="0">Map 1: Neon Labyrinth</option>
+                <option value="1">Map 2: Cyber Warehouse</option>
+                <option value="2">Map 3: Twin Vaults</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="game-frame">
+        <canvas id="view3d" width="960" height="520"></canvas>
+    </div>
+
+    <div class="controls-bar">
+        <span class="key">W A S D</span> Move &nbsp;|&nbsp;
+        <span class="key">←</span> <span class="key">→</span> or <b>Mouse</b> Turn 3D View &nbsp;|&nbsp;
+        <span class="key">SHIFT</span> Sprint &nbsp;|&nbsp;
+        <span class="key">R</span> New Round
+    </div>
+
+<script>
+const canvas = document.getElementById('view3d');
+const ctx = canvas.getContext('2d');
+const mapSelect = document.getElementById('map-select');
+
+// --- WEB AUDIO SFX ---
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playSFX(type) {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain); gain.connect(audioCtx.destination);
+
+    if (type === 'coin' || type === 'tag') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(580, now);
+        osc.frequency.exponentialRampToValueAtTime(1120, now + 0.14);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.start(now); osc.stop(now + 0.15);
+    } else if (type === 'caught') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.linearRampToValueAtTime(65, now + 0.4);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+        osc.start(now); osc.stop(now + 0.42);
+    } else if (type === 'win') {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+            const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.type = 'triangle'; o.connect(g); g.connect(audioCtx.destination);
+            o.frequency.setValueAtTime(f, now + i * 0.08);
+            g.gain.setValueAtTime(0.1, now + i * 0.08);
+            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.35);
+            o.start(now + i * 0.08); o.stop(now + i * 0.08 + 0.35);
+        });
+    }
+}
+
+// --- 16x16 3D ARENA MAPS (1 = Purple Wall, 2 = Cyan Pillar, 3 = Gold Gate) ---
+const MAPS = [
+    [
+        [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+        [1,0,0,0,0,0,2,0,0,0,0,0,0,0,0,1],
+        [1,0,2,2,0,0,2,0,0,2,2,2,0,2,0,1],
+        [1,0,2,0,0,0,0,0,0,0,0,2,0,2,0,1],
+        [1,0,0,0,3,3,0,2,2,0,0,0,0,0,0,1],
+        [1,0,2,0,3,0,0,0,0,0,3,0,2,2,0,1],
+        [1,0,2,0,0,0,0,0,0,0,3,0,0,0,0,1],
+        [1,0,0,0,2,0,0,0,0,0,0,0,2,0,0,1],
+        [1,0,2,0,2,0,0,0,0,0,2,0,2,0,0,1],
+        [1,0,0,0,0,0,3,0,0,0,2,0,0,0,0,1],
+        [1,0,2,2,0,0,3,0,0,0,0,0,3,3,0,1],
+        [1,0,0,0,0,0,0,0,2,2,0,0,0,3,0,1],
+        [1,0,2,0,2,2,0,0,0,2,0,2,0,0,0,1],
+        [1,0,2,0,0,0,0,0,0,0,0,2,2,0,0,1],
+        [1,0,0,0,0,2,0,0,0,2,0,0,0,0,0,1],
+        [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+    ],
+    [
+        [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,2,2,0,2,2,0,0,3,3,0,2,2,0,1],
+        [1,0,2,2,0,2,2,0,0,3,3,0,2,2,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,3,3,0,0,2,0,0,2,0,0,3,3,0,1],
+        [1,0,3,3,0,0,0,0,0,0,0,0,3,3,0,1],
+        [1,0,0,0,0,2,0,0,0,0,2,0,0,0,0,1],
+        [1,0,0,0,0,2,0,0,0,0,2,0,0,0,0,1],
+        [1,0,2,2,0,0,0,0,0,0,0,0,2,2,0,1],
+        [1,0,2,2,0,0,3,0,0,3,0,0,2,2,0,1],
+        [1,0,0,0,0,0,3,0,0,3,0,0,0,0,0,1],
+        [1,0,3,3,0,2,2,0,0,2,2,0,3,3,0,1],
+        [1,0,3,3,0,2,2,0,0,2,2,0,3,3,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+    ],
+    [
+        [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+        [1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1],
+        [1,0,2,2,2,0,0,1,1,0,0,2,2,2,0,1],
+        [1,0,2,0,0,0,0,0,0,0,0,0,0,2,0,1],
+        [1,0,2,0,3,3,0,0,0,0,3,3,0,2,0,1],
+        [1,0,0,0,3,0,0,2,2,0,0,3,0,0,0,1],
+        [1,0,0,0,0,0,0,2,2,0,0,0,0,0,0,1],
+        [1,1,0,0,0,0,0,0,0,0,0,0,0,0,1,1],
+        [1,1,0,0,0,0,0,0,0,0,0,0,0,0,1,1],
+        [1,0,0,0,0,0,0,2,2,0,0,0,0,0,0,1],
+        [1,0,0,0,3,0,0,2,2,0,0,3,0,0,0,1],
+        [1,0,2,0,3,3,0,0,0,0,3,3,0,2,0,1],
+        [1,0,2,0,0,0,0,0,0,0,0,0,0,2,0,1],
+        [1,0,2,2,2,0,0,1,1,0,0,2,2,2,0,1],
+        [1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1],
+        [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+    ]
+];
+
+// --- GAME STATE ---
+let role = 'HIDER'; // 'HIDER' or 'SEEKER'
+let currentMapIdx = 0;
+let grid = MAPS[0];
+let state = 'TITLE'; // TITLE, HEADSTART, PLAYING, WIN, LOSE
+let timer = 45;
+let headstartTimer = 5;
+let lastSecTick = 0;
+let score = 0;
+let zBuffer = new Float32Array(960);
+
+const player = {
+    x: 1.5, y: 1.5,
+    angle: 0.4,
+    stamina: 100,
+    bob: 0
+};
+
+let seeker = { x: 14.5, y: 14.5, angle: Math.PI, patrolAngle: Math.PI };
+let hiders = []; // { x, y, angle, caught, color, name }
+let coins = [];  // { x, y, taken }
+
+const keys = {};
+window.addEventListener('keydown', e => {
+    keys[e.code] = true;
+    if ((state === 'TITLE' || state === 'WIN' || state === 'LOSE') && (e.code === 'Space' || e.code === 'Enter')) {
+        startRound();
+    } else if (e.code === 'KeyR') {
+        startRound();
+    }
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+canvas.addEventListener('click', () => {
+    if (state === 'TITLE' || state === 'WIN' || state === 'LOSE') {
+        startRound();
+    } else if (document.pointerLockElement !== canvas) {
+        canvas.requestPointerLock?.();
+    }
+});
+
+window.addEventListener('mousemove', e => {
+    if (document.pointerLockElement === canvas && (state === 'PLAYING' || state === 'HEADSTART')) {
+        player.angle += e.movementX * 0.0032;
+    }
+});
+
+document.getElementById('role-hider').onclick = () => setRole('HIDER');
+document.getElementById('role-seeker').onclick = () => setRole('SEEKER');
+mapSelect.onchange = () => { currentMapIdx = parseInt(mapSelect.value); mapSelect.blur(); startRound(); };
+
+function setRole(newRole) {
+    role = newRole;
+    document.getElementById('role-hider').classList.toggle('active-role', role === 'HIDER');
+    document.getElementById('role-seeker').classList.toggle('active-role', role === 'SEEKER');
+    startRound();
+}
+
+function getOpenSpots() {
+    const spots = [];
+    for (let r = 1; r < 15; r++) {
+        for (let c = 1; c < 15; c++) {
+            if (grid[r][c] === 0) spots.push({ x: c + 0.5, y: r + 0.5 });
+        }
+    }
+    return spots.sort(() => Math.random() - 0.5);
+}
+
+function startRound() {
+    grid = MAPS[currentMapIdx];
+    const open = getOpenSpots();
+
+    player.x = 1.5;
+    player.y = 1.5;
+    player.angle = 0.4;
+    player.stamina = 100;
+
+    seeker = { x: 14.5, y: 14.5, angle: Math.PI, turnTimer: 0 };
+
+    // Spawn 6 AI Hiders
+    const botColors = ['#00ff66', '#00e5ff', '#ffd700', '#ff2a85', '#e0aaff', '#ff9100'];
+    hiders = [];
+    for (let i = 0; i < 6; i++) {
+        const sp = open[i] || { x: 8.5, y: 8.5 };
+        hiders.push({
+            x: sp.x, y: sp.y,
+            angle: Math.random() * Math.PI * 2,
+            caught: false,
+            color: botColors[i],
+            moveTimer: 0
+        });
+    }
+
+    // Spawn 12 Gold Coins for Hider Mode
+    coins = [];
+    for (let i = 6; i < 18 && i < open.length; i++) {
+        coins.push({ x: open[i].x, y: open[i].y, taken: false });
+    }
+
+    timer = 45;
+    headstartTimer = 5;
+    lastSecTick = performance.now();
+    state = 'HEADSTART';
+}
+
+function canWalk(nx, ny, pad = 0.24) {
+    const checks = [
+        [nx - pad, ny - pad], [nx + pad, ny - pad],
+        [nx - pad, ny + pad], [nx + pad, ny + pad]
+    ];
+    for (const [cx, cy] of checks) {
+        const gx = Math.floor(cx);
+        const gy = Math.floor(cy);
+        if (gx < 0 || gx >= 16 || gy < 0 || gy >= 16 || grid[gy][gx] !== 0) return false;
+    }
+    return true;
+}
+
+// Line-of-sight check between two points (for Seeker vision cone)
+function hasLineOfSight(x1, y1, x2, y2) {
+    const dist = Math.hypot(x2 - x1, y2 - y1);
+    const steps = Math.ceil(dist * 6);
+    for (let i = 1; i < steps; i++) {
+        const t = i / steps;
+        const gx = Math.floor(x1 + (x2 - x1) * t);
+        const gy = Math.floor(y1 + (y2 - y1) * t);
+        if (grid[gy] && grid[gy][gx] !== 0) return false;
+    }
+    return true;
+}
+
+// --- UPDATE SIMULATION ---
+function update(now) {
+    if (state !== 'HEADSTART' && state !== 'PLAYING') return;
+
+    // Countdown Timers
+    if (now - lastSecTick >= 1000) {
+        lastSecTick = now;
+        if (state === 'HEADSTART') {
+            headstartTimer--;
+            if (headstartTimer <= 0) state = 'PLAYING';
+        } else if (state === 'PLAYING') {
+            timer--;
+            if (timer <= 0) {
+                if (role === 'HIDER') {
+                    state = 'WIN';
+                    score += 500;
+                    playSFX('win');
+                } else {
+                    state = 'LOSE';
+                    playSFX('caught');
+                }
+                document.exitPointerLock?.();
+                return;
+            }
+        }
+    }
+
+    // Player Turn & Movement
+    const turnSpeed = 0.045;
+    if (keys['ArrowLeft'] || keys['KeyQ']) player.angle -= turnSpeed;
+    if (keys['ArrowRight'] || keys['KeyE']) player.angle += turnSpeed;
+
+    const sprinting = (keys['ShiftLeft'] || keys['ShiftRight']) && player.stamina > 2;
+    const speed = sprinting ? 0.088 : 0.054;
+    if (sprinting) player.stamina = Math.max(0, player.stamina - 0.55);
+    else player.stamina = Math.min(100, player.stamina + 0.35);
+
+    let moveX = 0, moveY = 0;
+    const cos = Math.cos(player.angle);
+    const sin = Math.sin(player.angle);
+
+    if (keys['KeyW'] || keys['ArrowUp']) { moveX += cos * speed; moveY += sin * speed; }
+    if (keys['KeyS'] || keys['ArrowDown']) { moveX -= cos * speed; moveY -= sin * speed; }
+    if (keys['KeyA']) { moveX += sin * speed * 0.8; moveY -= cos * speed * 0.8; }
+    if (keys['KeyD']) { moveX -= sin * speed * 0.8; moveY += cos * speed * 0.8; }
+
+    // Seeker waits during 5-second Head Start!
+    const playerFrozen = (role === 'SEEKER' && state === 'HEADSTART');
+    if (!playerFrozen && (moveX !== 0 || moveY !== 0)) {
+        if (canWalk(player.x + moveX, player.y)) player.x += moveX;
+        if (canWalk(player.x, player.y + moveY)) player.y += moveY;
+        player.bob += sprinting ? 0.25 : 0.16;
+    }
+
+    // Update AI Hiders (wander & flee when Seeker is near)
+    const activeSeekerX = role === 'SEEKER' ? player.x : seeker.x;
+    const activeSeekerY = role === 'SEEKER' ? player.y : seeker.y;
+
+    hiders.forEach(h => {
+        if (h.caught) return;
+        h.moveTimer++;
+        const distToSeeker = Math.hypot(h.x - activeSeekerX, h.y - activeSeekerY);
+
+        if (distToSeeker < 4.5 && hasLineOfSight(h.x, h.y, activeSeekerX, activeSeekerY)) {
+            // Run away from Seeker!
+            h.angle = Math.atan2(h.y - activeSeekerY, h.x - activeSeekerX);
+        } else if (h.moveTimer % 55 === 0) {
+            h.angle += (Math.random() - 0.5) * 2.4;
+        }
+
+        const bSpd = distToSeeker < 4.5 ? 0.048 : 0.032;
+        const nx = h.x + Math.cos(h.angle) * bSpd;
+        const ny = h.y + Math.sin(h.angle) * bSpd;
+        if (canWalk(nx, ny, 0.22)) {
+            h.x = nx; h.y = ny;
+        } else {
+            h.angle += Math.PI * 0.65;
+        }
+
+        // If Player is SEEKER, check if Player tags this Hider!
+        if (role === 'SEEKER' && state === 'PLAYING' && Math.hypot(player.x - h.x, player.y - h.y) < 0.75) {
+            h.caught = true;
+            score += 250;
+            playSFX('tag');
+            if (hiders.every(bot => bot.caught)) {
+                state = 'WIN';
+                playSFX('win');
+                document.exitPointerLock?.();
+            }
+        }
+    });
+
+    // If Player is HIDER: Collect Coins & Check AI Seeker Vision Cone!
+    if (role === 'HIDER') {
+        coins.forEach(c => {
+            if (!c.taken && Math.hypot(player.x - c.x, player.y - c.y) < 0.65) {
+                c.taken = true;
+                score += 100;
+                playSFX('coin');
+            }
+        });
+
+        if (state === 'PLAYING') {
+            seeker.turnTimer++;
+            // AI Seeker hunts toward Player if visible, otherwise patrols maze
+            const dToPlayer = Math.hypot(player.x - seeker.x, player.y - seeker.y);
+            const canSeePlayer = dToPlayer < 6.0 && hasLineOfSight(seeker.x, seeker.y, player.x, player.y);
+
+            if (canSeePlayer) {
+                const targetAng = Math.atan2(player.y - seeker.y, player.x - seeker.x);
+                seeker.angle = targetAng;
+            } else if (seeker.turnTimer % 50 === 0) {
+                seeker.angle += (Math.random() - 0.5) * 1.8;
+            }
+
+            const sx = seeker.x + Math.cos(seeker.angle) * 0.056;
+            const sy = seeker.y + Math.sin(seeker.angle) * 0.056;
+            if (canWalk(sx, sy, 0.25)) {
+                seeker.x = sx; seeker.y = sy;
+            } else {
+                seeker.angle += Math.PI * 0.55;
+            }
+
+            // Check if Seeker catches Player!
+            if (dToPlayer < 0.72) {
+                state = 'LOSE';
+                playSFX('caught');
+                document.exitPointerLock?.();
+            }
+        }
+    }
+}
+
+// --- 3D RAYCASTER & SPRITE RENDERER ---
+function draw3DView() {
+    const W = canvas.width;
+    const H = canvas.height;
+    const halfH = H / 2 + Math.sin(player.bob) * 4;
+
+    // Ceiling & Floor Gradients
+    const ceilGrad = ctx.createLinearGradient(0, 0, 0, halfH);
+    ceilGrad.addColorStop(0, '#04010a');
+    ceilGrad.addColorStop(1, '#16062b');
+    ctx.fillStyle = ceilGrad;
+    ctx.fillRect(0, 0, W, halfH);
+
+    const floorGrad = ctx.createLinearGradient(0, halfH, 0, H);
+    floorGrad.addColorStop(0, '#0b0314');
+    floorGrad.addColorStop(1, '#260b42');
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(0, halfH, W, H - halfH);
+
+    // Cast 3D Walls
+    const fov = Math.PI / 3;
+    const numRays = 320;
+    const stripW = W / numRays;
+
+    for (let i = 0; i < numRays; i++) {
+        const rayAngle = (player.angle - fov / 2) + (i / numRays) * fov;
+        const rayDirX = Math.cos(rayAngle);
+        const rayDirY = Math.sin(rayAngle);
+
+        let mapX = Math.floor(player.x);
+        let mapY = Math.floor(player.y);
+
+        const deltaDistX = Math.abs(1 / (rayDirX || 0.00001));
+        const deltaDistY = Math.abs(1 / (rayDirY || 0.00001));
+
+        let stepX, stepY, sideDistX, sideDistY;
+        if (rayDirX < 0) { stepX = -1; sideDistX = (player.x - mapX) * deltaDistX; }
+        else { stepX = 1; sideDistX = (mapX + 1.0 - player.x) * deltaDistX; }
+
+        if (rayDirY < 0) { stepY = -1; sideDistY = (player.y - mapY) * deltaDistY; }
+        else { stepY = 1; sideDistY = (mapY + 1.0 - player.y) * deltaDistY; }
+
+        let hit = 0, side = 0;
+        while (hit === 0) {
+            if (sideDistX < sideDistY) {
+                sideDistX += deltaDistX; mapX += stepX; side = 0;
+            } else {
+                sideDistY += deltaDistY; mapY += stepY; side = 1;
+            }
+            if (mapX < 0 || mapX >= 16 || mapY < 0 || mapY >= 16) { hit = 1; break; }
+            if (grid[mapY][mapX] > 0) hit = grid[mapY][mapX];
+        }
+
+        const perpDist = Math.max(0.1, (side === 0 ? (sideDistX - deltaDistX) : (sideDistY - deltaDistY)) * Math.cos(rayAngle - player.angle));
+        for (let px = Math.floor(i * stripW); px < Math.ceil((i + 1) * stripW); px++) {
+            if (px < W) zBuffer[px] = perpDist;
+        }
+
+        const lineH = Math.min(H * 1.5, H / perpDist);
+        const drawStart = halfH - lineH / 2;
+
+        // Neon Wall Colors by Wall Type & Fog Distance
+        const shade = Math.max(0.15, 1 - perpDist / 13) * (side === 1 ? 0.72 : 1);
+        let r = 176, g = 38, b = 255; // Purple outer wall
+        if (hit === 2) { r = 0; g = 229; b = 255; } // Cyan pillar
+        else if (hit === 3) { r = 255; g = 215; b = 0; } // Gold vault wall
+
+        ctx.fillStyle = `rgb(${Math.round(r * shade)}, ${Math.round(g * shade)}, ${Math.round(b * shade)})`;
+        ctx.fillRect(i * stripW, drawStart, stripW + 1, lineH);
+    }
+
+    // Collect & Depth-Sort 3D Sprites (Seeker, Hider Bots, Gold Coins)
+    const sprites = [];
+    if (role === 'HIDER') {
+        sprites.push({ x: seeker.x, y: seeker.y, color: '#ff2a55', type: 'SEEKER' });
+        coins.forEach(c => { if (!c.taken) sprites.push({ x: c.x, y: c.y, color: '#ffd700', type: 'COIN' }); });
+    }
+    hiders.forEach(h => {
+        if (!h.caught) sprites.push({ x: h.x, y: h.y, color: h.color, type: 'HIDER' });
+    });
+
+    sprites.sort((a, b) => Math.hypot(b.x - player.x, b.y - player.y) - Math.hypot(a.x - player.x, a.y - player.y));
+
+    const dirX = Math.cos(player.angle);
+    const dirY = Math.sin(player.angle);
+    const planeX = -dirY * Math.tan(fov / 2);
+    const planeY = dirX * Math.tan(fov / 2);
+
+    sprites.forEach(sp => {
+        const dx = sp.x - player.x;
+        const dy = sp.y - player.y;
+
+        const invDet = 1.0 / (planeX * dirY - dirX * planeY);
+        const transformX = invDet * (dirY * dx - dirX * dy);
+        const transformY = invDet * (-planeY * dx + planeX * dy);
+
+        if (transformY <= 0.15) return; // Behind camera
+
+        const screenX = Math.floor((W / 2) * (1 + transformX / transformY));
+        const spriteH = Math.abs(Math.floor(H / transformY));
+        const spriteW = sp.type === 'COIN' ? spriteH * 0.35 : spriteH * 0.55;
+
+        const checkX = Math.max(0, Math.min(W - 1, screenX));
+        if (transformY >= zBuffer[checkX]) return; // Occluded behind wall
+
+        if (sp.type === 'COIN') {
+            ctx.fillStyle = '#ffd700';
+            ctx.beginPath();
+            ctx.arc(screenX, halfH + spriteH * 0.12, spriteW * 0.4, 0, Math.PI * 2);
+            ctx.fill();
+        } else {
+            // 3D Character Avatar
+            const topY = halfH - spriteH * 0.35;
+            ctx.fillStyle = sp.color;
+            ctx.beginPath();
+            ctx.roundRect(screenX - spriteW / 2, topY, spriteW, spriteH * 0.72, 10);
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Glowing Visor Eyes
+            ctx.fillStyle = sp.type === 'SEEKER' ? '#ffffff' : '#030105';
+            ctx.fillRect(screenX - spriteW * 0.28, topY + spriteH * 0.14, spriteW * 0.56, spriteH * 0.11);
+        }
+    });
+
+    // --- HUD OVERLAYS ---
+    // Top-Left Stamina & Score
+    ctx.fillStyle = 'rgba(10, 3, 18, 0.8)';
+    ctx.fillRect(16, 16, 210, 66);
+    ctx.strokeStyle = '#b026ff';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(16, 16, 210, 66);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = "900 15px 'Orbitron', sans-serif";
+    ctx.textAlign = 'left';
+    ctx.fillText(`SCORE: ${score}`, 28, 39);
+
+    ctx.fillStyle = '#cfa8ff';
+    ctx.font = "700 11px 'Orbitron', sans-serif";
+    ctx.fillText('SPRINT', 28, 63);
+    ctx.fillStyle = 'rgba(255,255,255,0.15)';
+    ctx.fillRect(88, 53, 124, 11);
+    ctx.fillStyle = '#00e5ff';
+    ctx.fillRect(88, 53, 124 * (player.stamina / 100), 11);
+
+    // Top-Center Timer & Status
+    ctx.textAlign = 'center';
+    ctx.fillStyle = state === 'HEADSTART' ? '#ffd700' : (timer <= 10 ? '#ff2a55' : '#00ff66');
+    ctx.font = "900 28px 'Orbitron', sans-serif";
+    ctx.fillText(state === 'HEADSTART' ? `HEAD START: ${headstartTimer}s` : `${timer}s`, W / 2, 42);
+
+    const remainingHiders = hiders.filter(h => !h.caught).length;
+    ctx.fillStyle = '#e0aaff';
+    ctx.font = "700 13px 'Orbitron', sans-serif";
+    ctx.fillText(role === 'HIDER' ? `SURVIVE THE SEEKER!` : `HIDERS LEFT: ${remainingHiders} / 6`, W / 2, 66);
+
+    // Top-Right Radar Minimap
+    const mmSize = 128;
+    const mmX = W - mmSize - 16;
+    const mmY = 16;
+    const cellPx = mmSize / 16;
+
+    ctx.fillStyle = 'rgba(8, 2, 16, 0.88)';
+    ctx.fillRect(mmX, mmY, mmSize, mmSize);
+    ctx.strokeStyle = '#b026ff';
+    ctx.strokeRect(mmX, mmY, mmSize, mmSize);
+
+    for (let r = 0; r < 16; r++) {
+        for (let c = 0; c < 16; c++) {
+            if (grid[r][c] > 0) {
+                ctx.fillStyle = grid[r][c] === 2 ? '#00e5ff' : (grid[r][c] === 3 ? '#ffd700' : '#6a0dad');
+                ctx.fillRect(mmX + c * cellPx, mmY + r * cellPx, cellPx, cellPx);
+            }
+        }
+    }
+
+    // Radar Dots
+    if (role === 'HIDER') {
+        ctx.fillStyle = '#ff2a55';
+        ctx.beginPath(); ctx.arc(mmX + seeker.x * cellPx, mmY + seeker.y * cellPx, 3.5, 0, Math.PI * 2); ctx.fill();
+    } else {
+        hiders.forEach(h => {
+            if (!h.caught) {
+                ctx.fillStyle = h.color;
+                ctx.beginPath(); ctx.arc(mmX + h.x * cellPx, mmY + h.y * cellPx, 3, 0, Math.PI * 2); ctx.fill();
+            }
+        });
+    }
+
+    // Player Dot & Direction Line on Radar
+    const px = mmX + player.x * cellPx;
+    const py = mmY + player.y * cellPx;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(px, py, 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + Math.cos(player.angle) * 9, py + Math.sin(player.angle) * 9); ctx.stroke();
+
+    // Title / Win / Lose Screens
+    if (state === 'TITLE' || state === 'WIN' || state === 'LOSE') {
+        ctx.fillStyle = 'rgba(3, 1, 5, 0.85)';
+        ctx.fillRect(0, 0, W, H);
+        ctx.textAlign = 'center';
+
+        if (state === 'TITLE') {
+            ctx.fillStyle = '#ffffff';
+            ctx.font = "900 48px 'Orbitron', sans-serif";
+            ctx.fillText('3D HIDE & SEEK', W / 2, 200);
+            ctx.fillStyle = '#00e5ff';
+            ctx.font = "700 18px 'Orbitron', sans-serif";
+            ctx.fillText('CHOOSE HIDER OR SEEKER ABOVE — CLICK TO PLAY!', W / 2, 255);
+        } else if (state === 'WIN') {
+            ctx.fillStyle = '#00ff66';
+            ctx.font = "900 48px 'Orbitron', sans-serif";
+            ctx.fillText(role === 'HIDER' ? 'YOU SURVIVED!' : 'ALL HIDERS FOUND!', W / 2, 205);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = "700 22px 'Orbitron', sans-serif";
+            ctx.fillText(`SCORE: ${score}  •  CLICK OR PRESS SPACE`, W / 2, 265);
+        } else {
+            ctx.fillStyle = '#ff2a55';
+            ctx.font = "900 48px 'Orbitron', sans-serif";
+            ctx.fillText(role === 'HIDER' ? 'CAUGHT BY THE SEEKER!' : 'TIME EXPIRED!', W / 2, 205);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = "700 20px 'Orbitron', sans-serif";
+            ctx.fillText('CLICK OR PRESS SPACE TO TRY AGAIN', W / 2, 265);
+        }
+    }
+}
+
+function loop(now) {
+    update(now);
+    draw3DView();
+    requestAnimationFrame(loop);
+}
+
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
