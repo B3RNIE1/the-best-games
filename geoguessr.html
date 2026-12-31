@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEON GEOGUESSR | THE BEST GAMES</title>
+    <link rel="preconnect" href="https://googleapis.com">
+    <link rel="preconnect" href="https://gstatic.com" crossorigin>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <!-- Free Leaflet Interactive Map Library -->
+    <link rel="stylesheet" href="https://unpkg.com" />
+    <script src="https://unpkg.com"></script>
+
+    <style>
+        :root {
+            --bg-black: #030105;
+            --neon-purple: #b026ff;
+            --neon-glow: #e0aaff;
+            --card-bg: rgba(14, 5, 24, 0.9);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-black);
+            color: #ffffff;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Top Bar */
+        .top-bar {
+            width: 100%;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 20px;
+            background: rgba(10, 3, 18, 0.95);
+            border-bottom: 1px solid rgba(176, 38, 255, 0.4);
+            z-index: 20;
+        }
+
+        .back-btn, .action-btn {
+            text-decoration: none;
+            color: #e0aaff;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.76rem;
+            font-weight: 700;
+            padding: 8px 14px;
+            border-radius: 8px;
+            border: 1px solid rgba(176, 38, 255, 0.55);
+            background: rgba(18, 7, 29, 0.9);
+            box-shadow: 0 0 12px rgba(176, 38, 255, 0.25);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .back-btn:hover, .action-btn:hover {
+            color: #fff;
+            border-color: #fff;
+            box-shadow: 0 0 18px rgba(224, 170, 255, 0.8);
+        }
+
+        .hud-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+        }
+
+        .pill {
+            padding: 6px 12px;
+            border-radius: 8px;
+            background: rgba(176, 38, 255, 0.18);
+            border: 1px solid rgba(224, 170, 255, 0.35);
+        }
+
+        .pill span {
+            color: #00ff66;
+            font-weight: 900;
+        }
+
+        select {
+            background: #12071d;
+            color: #fff;
+            border: 1px solid #b026ff;
+            padding: 7px 10px;
+            border-radius: 8px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.74rem;
+            outline: none;
+            cursor: pointer;
+        }
+
+        /* Main Split Layout */
+        .game-layout {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1.25fr 1fr;
+            gap: 14px;
+            padding: 14px;
+            max-width: 1400px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        /* Left Side: Interactive Street / Location Photo Viewer */
+        .viewer-panel {
+            position: relative;
+            border-radius: 14px;
+            border: 2px solid rgba(176, 38, 255, 0.55);
+            background: #090311;
+            overflow: hidden;
+            min-height: 440px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 25px rgba(176, 38, 255, 0.25);
+        }
+
+        .photo-viewport {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            cursor: grab;
+            background: #05010a;
+        }
+
+        .photo-viewport:active { cursor: grabbing; }
+
+        #location-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform-origin: center center;
+            transition: transform 0.12s ease-out;
+            pointer-events: none;
+        }
+
+        .viewer-overlay-top {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            right: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            pointer-events: none;
+        }
+
+        .viewer-overlay-top > * { pointer-events: auto; }
+
+        .zoom-controls {
+            display: flex;
+            gap: 6px;
+        }
+
+        .zoom-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            border: 1px solid rgba(224, 170, 255, 0.5);
+            background: rgba(10, 3, 18, 0.85);
+            color: #fff;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            cursor: pointer;
+        }
+
+        .clue-box {
+            padding: 12px 16px;
+            background: rgba(14, 5, 24, 0.95);
+            border-top: 1px solid rgba(176, 38, 255, 0.35);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            font-size: 0.9rem;
+            color: #dfbeff;
+        }
+
+        /* Right Side: World Map & Guess Button */
+        .map-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            min-height: 440px;
+        }
+
+        #map {
+            flex: 1;
+            border-radius: 14px;
+            border: 2px solid rgba(176, 38, 255, 0.55);
+            box-shadow: 0 0 25px rgba(176, 38, 255, 0.25);
+            background: #09090b;
+            z-index: 1;
+        }
+
+        .guess-btn {
+            width: 100%;
+            padding: 15px;
+            border-radius: 12px;
+            border: none;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            font-size: 1rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: #fff;
+            background: linear-gradient(90deg, #6a0dad, #b026ff);
+            box-shadow: 0 0 20px rgba(176, 38, 255, 0.5);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .guess-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .guess-btn:not(:disabled):hover {
+            box-shadow: 0 0 28px rgba(255, 255, 255, 0.85);
+            transform: translateY(-2px);
+        }
+
+        /* Round Result Banner */
+        .result-card {
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            padding: 16px;
+            border-radius: 12px;
+            background: rgba(18, 7, 29, 0.96);
+            border: 1px solid #00ff66;
+            box-shadow: 0 0 22px rgba(0, 255, 102, 0.3);
+            text-align: center;
+        }
+
+        .result-card.active { display: flex; }
+
+        .result-loc {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.05rem;
+            font-weight: 900;
+            color: #ffffff;
+        }
+
+        .result-stats {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9rem;
+            color: #00ff66;
+        }
+
+        .score-bar-bg {
+            width: 100%;
+            height: 10px;
+            background: rgba(255,255,255,0.12);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .score-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #b026ff, #00ff66);
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        /* Final Summary Modal */
+        .final-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(3, 1, 5, 0.9);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 50;
+            text-align: center;
+        }
+
+        .final-modal.active { display: flex; }
+
+        .final-box {
+            max-width: 520px;
+            width: 100%;
+            padding: 32px;
+            border-radius: 18px;
+            background: #10051c;
+            border: 2px solid #b026ff;
+            box-shadow: 0 0 40px rgba(176, 38, 255, 0.6);
+        }
+
+        @media (max-width: 860px) {
+            .game-layout {
+                grid-template-columns: 1fr;
+            }
+            .viewer-panel { min-height: 300px; }
+            #map { min-height: 300px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">
+        <a href="index.html" class="back-btn">← HUB</a>
+        <div class="hud-pills">
+            <div class="pill">ROUND: <span id="round-num">1</span> / 5</div>
+            <div class="pill">SCORE: <span id="total-score">0</span></div>
+            <div class="pill" id="timer-pill" style="display:none;">TIME: <span id="timer-val">60</span>s</div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+            <select id="mode-select">
+                <option value="world">World Explorer</option>
+                <option value="street">Hardcore Street Clues</option>
+                <option value="na">North America</option>
+            </select>
+            <select id="timer-select">
+                <option value="0">No Timer</option>
+                <option value="60">60s Blitz</option>
+                <option value="30">30s Speed</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="game-layout">
+        <!-- Left: Photo & Clue Viewer -->
+        <div class="viewer-panel">
+            <div class="photo-viewport" id="viewport">
+                <img id="location-img" src="" alt="Mystery Location">
+                <div class="viewer-overlay-top">
+                    <div class="zoom-controls">
+                        <button class="zoom-btn" id="zoom-in">+</button>
+                        <button class="zoom-btn" id="zoom-out">−</button>
+                        <button class="zoom-btn" id="zoom-reset" style="width:auto; padding:0 10px; font-size:0.7rem;">RESET</button>
+                    </div>
+                    <button class="action-btn" id="hint-btn">REVEAL CLUE</button>
+                </div>
+            </div>
+            <div class="clue-box">
+                <span id="clue-text">Drag &amp; zoom the photo to inspect architecture, signs, and terrain.</span>
+            </div>
+        </div>
+
+        <!-- Right: Interactive World Map & Guess Controls -->
+        <div class="map-panel">
+            <div id="map"></div>
+
+            <div class="result-card" id="result-card">
+                <div class="result-loc" id="result-loc">Actual Location</div>
+                <div class="result-stats" id="result-stats">Distance: 0 km • +5,000 pts</div>
+                <div class="score-bar-bg"><div class="score-bar-fill" id="score-bar"></div></div>
+                <button class="guess-btn" id="next-btn" style="padding:11px; font-size:0.88rem;">NEXT ROUND →</button>
+            </div>
+
+            <button class="guess-btn" id="guess-btn" disabled>CLICK MAP TO DROP PIN</button>
+        </div>
+    </div>
+
+    <!-- Final 5-Round Summary -->
+    <div class="final-modal" id="final-modal">
+        <div class="final-box">
+            <h1 style="font-family:'Orbitron'; font-size:2rem; margin-bottom:10px; text-shadow:0 0 15px #b026ff;">EXPEDITION COMPLETE</h1>
+            <p style="color:#cfa8ff; margin-bottom:18px;">5-Round Final Score</p>
+            <div id="final-score" style="font-family:'Orbitron'; font-size:2.8rem; font-weight:900; color:#00ff66; margin-bottom:10px;">0 / 25,000</div>
+            <div id="final-rank" style="font-family:'Orbitron'; font-size:1rem; color:#ffd700; margin-bottom:24px;">RANK: GLOBE TROTTER</div>
+            <button class="guess-btn" id="play-again-btn">PLAY NEW 5-ROUND MATCH</button>
+        </div>
+    </div>
+
+<script>
+// Curated Real-World Locations (Wikimedia Commons Verified Photos + Coordinates)
+const LOCATIONS = [
+    // --- WORLD EXPLORER & LANDMARKS ---
+    {
+        name: "Shibuya Crossing, Tokyo, Japan",
+        region: "world",
+        lat: 35.6595, lng: 139.7004,
+        img: "https://wikimedia.org",
+        clue: "Left-hand traffic, vertical Kanji neon billboards, and one of the busiest pedestrian scrambles in East Asia."
+    },
+    {
+        name: "Reykjavik, Iceland",
+        region: "street",
+        lat: 64.1417, lng: -21.9266,
+        img: "https://wikimedia.org",
+        clue: "Nordic corrugated-iron houses, volcanic basalt church tower in the distance, and crisp sub-Arctic light."
+    },
+    {
+        name: "Montmartre, Paris, France",
+        region: "street",
+        lat: 48.8867, lng: 2.3431,
+        img: "https://wikimedia.org",
+        clue: "Cobblestone streets, cream-colored Haussmann limestone facades, and wrought-iron Juliet balconies."
+    },
+    {
+        name: "Copacabana, Rio de Janeiro, Brazil",
+        region: "world",
+        lat: -22.9711, lng: -43.1822,
+        img: "https://wikimedia.org",
+        clue: "Iconic black-and-white Portuguese wave pavement mosaic along a South Atlantic crescent beach."
+    },
+    {
+        name: "Oia, Santorini, Greece",
+        region: "world",
+        lat: 36.4618, lng: 25.3753,
+        img: "https://wikimedia.org",
+        clue: "Whitewashed Cycladic cliffside buildings and cobalt-blue domes overlooking an Aegean volcanic caldera."
+    },
+    {
+        name: "Manhattan, New York City, USA",
+        region: "na",
+        lat: 40.7580, lng: -73.9855,
+        img: "https://wikimedia.org",
+        clue: "Yellow medallion cabs, massive LED theater marquees, and dense midtown skyscrapers."
+    },
+    {
+        name: "Banff National Park, Alberta, Canada",
+        region: "na",
+        lat: 51.4254, lng: -116.1773,
+        img: "https://wikimedia.org",
+        clue: "Glacial turquoise rock-flour lake framed by jagged Canadian Rocky Mountain peaks and lodgepole pines."
+    },
+    {
+        name: "Lunenburg, Nova Scotia, Canada",
+        region: "na",
+        lat: 44.3769, lng: -64.3095,
+        img: "https://wikimedia.org",
+        clue: "Brightly painted wooden maritime waterfront buildings along Atlantic Canada's South Shore."
+    },
+    {
+        name: "Sydney Harbour, Australia",
+        region: "world",
+        lat: -33.8568, lng: 151.2153,
+        img: "https://wikimedia.org",
+        clue: "White precast concrete sail shells sitting on Bennelong Point in the Southern Hemisphere."
+    },
+    {
+        name: "Edinburgh Old Town, Scotland, UK",
+        region: "street",
+        lat: 55.9497, lng: -3.1905,
+        img: "https://wikimedia.org",
+        clue: "Curving terraced Victorian stone storefronts, double-decker buses on the left, and Scottish tenements."
+    },
+    {
+        name: "Cusco, Peru",
+        region: "street",
+        lat: -13.5167, lng: -71.9788,
+        img: "https://wikimedia.org",
+        clue: "Spanish colonial stone arcades built atop Inca foundations high in the Peruvian Andes."
+    },
+    {
+        name: "Amsterdam Canal Ring, Netherlands",
+        region: "street",
+        lat: 52.3676, lng: 4.9041,
+        img: "https://wikimedia.org",
+        clue: "Narrow gabled brick canal houses, brick-paved bridges, and Dutch commuter bicycles locked to railings."
+    },
+    {
+        name: "Seoul, South Korea",
+        region: "street",
+        lat: 37.5665, lng: 126.9780,
+        img: "https://wikimedia.org",
+        clue: "Right-hand driving, dense Hangul vertical shop signs, and bustling night street-food stalls."
+    },
+    {
+        name: "Marrakech Medina, Morocco",
+        region: "street",
+        lat: 31.6295, lng: -7.9811,
+        img: "https://wikimedia.org",
+        clue: "Terracotta-red adobe walls, cedar latticework shading a North African market alley, and Arabic/French signage."
+    },
+    {
+        name: "San Francisco, California, USA",
+        region: "na",
+        lat: 37.7989, lng: -122.4098,
+        img: "https://wikimedia.org",
+        clue: "International Orange Art Deco suspension towers spanning a foggy Pacific bay strait."
+    },
+    {
+        name: "Chefchaouen, Morocco",
+        region: "world",
+        lat: 35.1688, lng: -5.2636,
+        img: "https://wikimedia.org",
+        clue: "Stepped stone alleyways washed in vivid cerulean and sky-blue lime paint in the Rif Mountains."
+    },
+    {
+        name: "Quebec City, Quebec, Canada",
+        region: "na",
+        lat: 46.8123, lng: -71.2045,
+        img: "https://wikimedia.org",
+        clue: "Copper-roofed Loire-style grand railway hotel towering above fortified French-Canadian cobblestone streets."
+    },
+    {
+        name: "Venice, Italy",
+        region: "world",
+        lat: 45.4340, lng: 12.3388,
+        img: "https://wikimedia.org",
+        clue: "Gothic Venetian palazzos, striped wooden mooring poles, and water taxis along an S-shaped lagoon canal."
+    }
+];
+
+// --- INITIALIZE LEAFLET DARK WORLD MAP ---
+const map = L.map('map', {
+    center: [20, 0],
+    zoom: 2,
+    worldCopyJump: true
+});
+
+L.tileLayer('https://{s}about:sanitized{z}/{x}/{y}{r}.png', {
+    attribution: '&copy; OpenStreetMap &copy; CARTO',
+    subdomains: 'abcd',
+    maxZoom: 19
+}).addTo(map);
+
+// Custom Neon Markers
+const guessIcon = L.divIcon({
+    className: 'custom-pin',
+    html: `<div style="width:18px;height:18px;border-radius:50%;background:#b026ff;border:3px solid #fff;box-shadow:0 0 14px #b026ff;"></div>`,
+    iconSize: [18, 18],
+    iconAnchor: [9, 9]
+});
+
+const actualIcon = L.divIcon({
+    className: 'actual-pin',
+    html: `<div style="width:20px;height:20px;border-radius:50%;background:#00ff66;border:3px solid #fff;box-shadow:0 0 16px #00ff66;"></div>`,
+    iconSize: [20, 20],
+    iconAnchor: [10, 10]
+});
+
+// --- GAME STATE ---
+let deck = [];
+let round = 1;
+let totalScore = 0;
+let currentLoc = null;
+let guessMarker = null;
+let actualMarker = null;
+let resultLine = null;
+let roundGuessed = false;
+let timerInterval = null;
+let timeLeft = 0;
+
+// Photo Pan & Zoom State
+let imgScale = 1;
+let imgX = 0;
+let imgY = 0;
+let isDragging = false;
+let dragStartX = 0;
+let dragStartY = 0;
+
+const imgEl = document.getElementById('location-img');
+const viewport = document.getElementById('viewport');
+const guessBtn = document.getElementById('guess-btn');
+const resultCard = document.getElementById('result-card');
+const clueText = document.getElementById('clue-text');
+
+function updateImgTransform() {
+    imgEl.style.transform = `translate(${imgX}px, ${imgY}px) scale(${imgScale})`;
+}
+
+document.getElementById('zoom-in').onclick = () => {
+    imgScale = Math.min(3.5, imgScale + 0.45);
+    updateImgTransform();
+};
+document.getElementById('zoom-out').onclick = () => {
+    imgScale = Math.max(1, imgScale - 0.45);
+    if (imgScale === 1) { imgX = 0; imgY = 0; }
+    updateImgTransform();
+};
+document.getElementById('zoom-reset').onclick = () => {
+    imgScale = 1; imgX = 0; imgY = 0;
+    updateImgTransform();
+};
+
+viewport.addEventListener('pointerdown', (e) => {
+    if (imgScale <= 1) return;
+    isDragging = true;
+    dragStartX = e.clientX - imgX;
+    dragStartY = e.clientY - imgY;
+});
+window.addEventListener('pointermove', (e) => {
+    if (!isDragging) return;
+    imgX = e.clientX - dragStartX;
+    imgY = e.clientY - dragStartY;
+    updateImgTransform();
+});
+window.addEventListener('pointerup', () => { isDragging = false; });
+
+// Drop Pin on Map Click
+map.on('click', (e) => {
+    if (roundGuessed) return;
+    if (guessMarker) map.removeLayer(guessMarker);
+    guessMarker = L.marker(e.latlng, { icon: guessIcon }).addTo(map);
+    guessBtn.disabled = false;
+    guessBtn.textContent = "LOCK IN GUESS";
+});
+
+// Haversine Distance in Kilometers
+function calcDistanceKm(lat1, lon1, lat2, lon2) {
+    const R = 6371;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(dLat / 2) ** 2 +
+              Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+              Math.sin(dLon / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+// GeoGuessr Exponential Score Formula (Max 5,000 pts)
+function calcGeoScore(distKm, isRegional) {
+    const scale = isRegional ? 600 : 2000;
+    if (distKm < 0.15) return 5000;
+    return Math.round(5000 * Math.exp(-distKm / scale));
+}
+
+function startMatch() {
+    round = 1;
+    totalScore = 0;
+    document.getElementById('total-score').textContent = '0';
+    document.getElementById('final-modal').classList.remove('active');
+
+    const mode = document.getElementById('mode-select').value;
+    let pool = LOCATIONS;
+    if (mode === 'street') pool = LOCATIONS.filter(l => l.region === 'street');
+    else if (mode === 'na') pool = LOCATIONS.filter(l => l.region === 'na');
+
+    // Shuffle and pick 5 unique locations
+    deck = [...pool].sort(() => Math.random() - 0.5).slice(0, 5);
+    loadRound();
+}
+
+function loadRound() {
+    clearInterval(timerInterval);
+    roundGuessed = false;
+    currentLoc = deck[round - 1];
+
+    document.getElementById('round-num').textContent = round;
+    resultCard.classList.remove('active');
+    guessBtn.style.display = 'block';
+    guessBtn.disabled = true;
+    guessBtn.textContent = "CLICK MAP TO DROP PIN";
+
+    // Reset Photo
+    imgScale = 1; imgX = 0; imgY = 0;
+    updateImgTransform();
+    imgEl.src = currentLoc.img;
+    clueText.textContent = "Inspect the image or click 'Reveal Clue' if you need a regional hint.";
+
+    // Clear Map Layers & Reset View
+    if (guessMarker) { map.removeLayer(guessMarker); guessMarker = null; }
+    if (actualMarker) { map.removeLayer(actualMarker); actualMarker = null; }
+    if (resultLine) { map.removeLayer(resultLine); resultLine = null; }
+
+    const isNA = document.getElementById('mode-select').value === 'na';
+    map.setView(isNA ? [42, -96] : [20, 0], isNA ? 3 : 2);
+
+    // Optional Countdown Timer
+    const timerSec = parseInt(document.getElementById('timer-select').value);
+    const timerPill = document.getElementById('timer-pill');
+    if (timerSec > 0) {
+        timeLeft = timerSec;
+        timerPill.style.display = 'block';
+        document.getElementById('timer-val').textContent = timeLeft;
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            document.getElementById('timer-val').textContent = timeLeft;
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                submitGuess(true);
+            }
+        }, 1000);
+    } else {
+        timerPill.style.display = 'none';
+    }
+}
+
+function submitGuess(timedOut = false) {
+    if (roundGuessed) return;
+    roundGuessed = true;
+    clearInterval(timerInterval);
+
+    let pts = 0;
+    let distStr = "Time Expired!";
+
+    actualMarker = L.marker([currentLoc.lat, currentLoc.lng], { icon: actualIcon }).addTo(map);
+
+    if (guessMarker) {
+        const gLatLng = guessMarker.getLatLng();
+        const dist = calcDistanceKm(gLatLng.lat, gLatLng.lng, currentLoc.lat, currentLoc.lng);
+        const isNA = document.getElementById('mode-select').value === 'na';
+        pts = calcGeoScore(dist, isNA);
+
+        distStr = dist < 1
+            ? `${Math.round(dist * 1000)} m away`
+            : `${Math.round(dist).toLocaleString()} km away`;
+
+        resultLine = L.polyline([gLatLng, [currentLoc.lat, currentLoc.lng]], {
+            color: '#e0aaff',
+            weight: 3,
+            dashArray: '8, 8'
+        }).addTo(map);
+
+        const bounds = L.latLngBounds([gLatLng, [currentLoc.lat, currentLoc.lng]]);
+        map.fitBounds(bounds, { padding: [50, 50], maxZoom: 7 });
+    } else {
+        map.setView([currentLoc.lat, currentLoc.lng], 5);
+    }
+
+    totalScore += pts;
+    document.getElementById('total-score').textContent = totalScore.toLocaleString();
+
+    guessBtn.style.display = 'none';
+    resultCard.classList.add('active');
+    document.getElementById('result-loc').textContent = currentLoc.name;
+    document.getElementById('result-stats').textContent = `${distStr}  •  +${pts.toLocaleString()} pts`;
+    document.getElementById('score-bar').style.width = `${(pts / 5000) * 100}%`;
+    document.getElementById('next-btn').textContent = round < 5 ? "NEXT ROUND →" : "VIEW FINAL SCORE ★";
+}
+
+guessBtn.addEventListener('click', () => submitGuess(false));
+
+document.getElementById('next-btn').addEventListener('click', () => {
+    if (round < 5) {
+        round++;
+        loadRound();
+    } else {
+        document.getElementById('final-score').textContent = `${totalScore.toLocaleString()} / 25,000`;
+        let rank = "TOURIST";
+        if (totalScore >= 22500) rank = "WORLD CHAMPION";
+        else if (totalScore >= 18000) rank = "MASTER NAVIGATOR";
+        else if (totalScore >= 12000) rank = "GLOBE TROTTER";
+        document.getElementById('final-rank').textContent = `RANK: ${rank}`;
+        document.getElementById('final-modal').classList.add('active');
+    }
+});
+
+document.getElementById('hint-btn').addEventListener('click', () => {
+    clueText.textContent = `CLUE: ${currentLoc.clue}`;
+});
+
+document.getElementById('play-again-btn').addEventListener('click', startMatch);
+document.getElementById('mode-select').addEventListener('change', (e) => { e.target.blur(); startMatch(); });
+document.getElementById('timer-select').addEventListener('change', (e) => { e.target.blur(); startMatch(); });
+
+startMatch();
+</script>
+</body>
+</html>
