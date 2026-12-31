@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NBA 2K | THE BEST GAMES</title>
+    <link rel="preconnect" href="https://googleapis.com">
+    <link rel="preconnect" href="https://gstatic.com" crossorigin>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background-color: #030105;
+            color: #fff;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .top-bar {
+            width: 100%;
+            max-width: 1000px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 16px;
+            margin-bottom: 8px;
+        }
+
+        .back-btn {
+            text-decoration: none;
+            color: #e0aaff;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 700;
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 1px solid rgba(176, 38, 255, 0.5);
+            background: rgba(18, 7, 29, 0.85);
+            box-shadow: 0 0 12px rgba(176, 38, 255, 0.3);
+            transition: all 0.2s ease;
+        }
+
+        .back-btn:hover {
+            color: #fff;
+            border-color: #fff;
+            box-shadow: 0 0 18px rgba(224, 170, 255, 0.8);
+        }
+
+        .team-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.75rem;
+            color: #cfa8ff;
+        }
+
+        select {
+            background: #12071d;
+            color: #fff;
+            border: 1px solid #b026ff;
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.75rem;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .game-frame {
+            position: relative;
+            border: 2px solid #b026ff;
+            border-radius: 12px;
+            box-shadow: 0 0 35px rgba(176, 38, 255, 0.45);
+            overflow: hidden;
+            background: #000;
+        }
+
+        canvas {
+            display: block;
+            width: 1000px;
+            height: 560px;
+            max-width: 96vw;
+            max-height: 75vh;
+        }
+
+        .controls-bar {
+            margin-top: 10px;
+            font-size: 0.82rem;
+            color: #c7b3d9;
+            text-align: center;
+        }
+
+        .key {
+            display: inline-block;
+            background: rgba(176, 38, 255, 0.25);
+            border: 1px solid rgba(224, 170, 255, 0.4);
+            padding: 2px 7px;
+            border-radius: 5px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.72rem;
+            color: #fff;
+            margin: 0 2px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">
+        <a href="index.html" class="back-btn">← BACK TO HUB</a>
+        <div class="team-controls">
+            <span>YOUR TEAM:</span>
+            <select id="user-team">
+                <option value="0">LAL (Gold/Purple)</option>
+                <option value="1">BOS (Celtic Green)</option>
+                <option value="2">GSW (Royal/Gold)</option>
+                <option value="3">MIA (Vice Heat)</option>
+                <option value="4">CHI (Bulls Red)</option>
+            </select>
+            <span>VS</span>
+            <select id="cpu-team">
+                <option value="1">BOS (Celtic Green)</option>
+                <option value="0">LAL (Gold/Purple)</option>
+                <option value="2">GSW (Royal/Gold)</option>
+                <option value="3">MIA (Vice Heat)</option>
+                <option value="4">CHI (Bulls Red)</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="game-frame">
+        <canvas id="court" width="1000" height="560"></canvas>
+    </div>
+
+    <div class="controls-bar">
+        <span class="key">WASD</span> / <span class="key">ARROWS</span> Move &nbsp;|&nbsp;
+        Hold &amp; Release <span class="key">SPACE</span> Shoot (Hit Green!) / Block &nbsp;|&nbsp;
+        <span class="key">X</span> Pass / Steal &nbsp;|&nbsp;
+        <span class="key">SHIFT</span> Crossover &nbsp;|&nbsp;
+        <span class="key">C</span> Turbo Sprint
+    </div>
+
+<script>
+const canvas = document.getElementById('court');
+const ctx = canvas.getContext('2d');
+const userTeamSelect = document.getElementById('user-team');
+const cpuTeamSelect = document.getElementById('cpu-team');
+
+// --- ARENA SOUND EFFECTS (WEB AUDIO) ---
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playSFX(type) {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    if (type === 'dribble') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.exponentialRampToValueAtTime(55, now + 0.08);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.start(now); osc.stop(now + 0.09);
+    } else if (type === 'swish') {
+        // White noise burst for net swish + chime
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(1040, now + 0.18);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        osc.start(now); osc.stop(now + 0.2);
+    } else if (type === 'green') {
+        // Signature 2K Green Release Chime!
+        [880, 1318.5].forEach((freq, i) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'sine';
+            o.connect(g); g.connect(audioCtx.destination);
+            o.frequency.setValueAtTime(freq, now + i * 0.06);
+            g.gain.setValueAtTime(0.12, now + i * 0.06);
+            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.35);
+            o.start(now + i * 0.06); o.stop(now + i * 0.06 + 0.35);
+        });
+    } else if (type === 'rim') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(180, now);
+        osc.frequency.exponentialRampToValueAtTime(95, now + 0.14);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.start(now); osc.stop(now + 0.15);
+    } else if (type === 'buzzer') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(110, now);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+        osc.start(now); osc.stop(now + 0.65);
+    } else if (type === 'cross') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(600, now);
+        osc.frequency.exponentialRampToValueAtTime(950, now + 0.07);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.start(now); osc.stop(now + 0.08);
+    }
+}
+
+// --- TEAMS ---
+const TEAMS = [
+    { abbr: 'LAL', primary: '#552583', secondary: '#FDB927', court: '#2e1547' },
+    { abbr: 'BOS', primary: '#007A33', secondary: '#FFFFFF', court: '#09381d' },
+    { abbr: 'GSW', primary: '#1D428A', secondary: '#FFC72C', court: '#10254f' },
+    { abbr: 'MIA', primary: '#000000', secondary: '#F9A01B', court: '#3b0918', trim: '#00d2ff' },
+    { abbr: 'CHI', primary: '#CE1141', secondary: '#000000', court: '#4a0718' }
+];
+
+// --- COURT GEOMETRY (2.5D Perspective Court) ---
+const COURT = {
+    left: 85,
+    right: 915,
+    top: 130,
+    bottom: 515,
+    leftHoop: { x: 125, y: 322, z: 75 },
+    rightHoop: { x: 875, y: 322, z: 75 },
+    threeRadius: 215
+};
+
+// --- GAME STATE ---
+let state = 'TITLE'; // TITLE, PLAYING, SCORE_PAUSE, GAMEOVER
+let userTeam = TEAMS[0];
+let cpuTeam = TEAMS[1];
+let userScore = 0;
+let cpuScore = 0;
+let quarter = 1;
+let quarterTime = 90; // seconds per quarter
+let shotClock = 24;
+let pauseTimer = 0;
+let calloutText = '';
+let calloutColor = '#00ff66';
+let calloutTimer = 0;
+
+// --- BALL STATE ---
+const ball = {
+    x: 500, y: 322, z: 0,
+    vx: 0, vy: 0, vz: 0,
+    owner: null, // player object or null if in air/loose
+    lastShooter: null,
+    inFlight: false,
+    isThree: false,
+    isGreen: false,
+    targetHoop: null,
+    dribblePhase: 0
+};
+
+// --- PLAYERS (3v3) ---
+let players = [];
+let particles = [];
+
+const keys = {};
+window.addEventListener('keydown', e => {
+    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+    
+    if (state === 'TITLE' && (e.code === 'Space' || e.code === 'Enter')) {
+        startGame();
+        return;
+    }
+    if (state === 'GAMEOVER' && (e.code === 'Space' || e.code === 'Enter')) {
+        startGame();
+        return;
+    }
+
+    if (!keys[e.code] && state === 'PLAYING') {
+        handleActionDown(e.code);
+    }
+    keys[e.code] = true;
+});
+
+window.addEventListener('keyup', e => {
+    if (state === 'PLAYING') {
+        handleActionUp(e.code);
+    }
+    keys[e.code] = false;
+});
+
+userTeamSelect.addEventListener('change', () => {
+    userTeam = TEAMS[parseInt(userTeamSelect.value)];
+    userTeamSelect.blur();
+});
+cpuTeamSelect.addEventListener('change', () => {
+    cpuTeam = TEAMS[parseInt(cpuTeamSelect.value)];
+    cpuTeamSelect.blur();
+});
+
+function triggerCallout(text, color) {
+    calloutText = text;
+    calloutColor = color;
+    calloutTimer = 75;
+}
+
+function spawnParticles(x, y, z, color, count) {
+    for (let i = 0; i < count; i++) {
+        particles.push({
+            x, y: y - z,
+            vx: (Math.random() - 0.5) * 7,
+            vy: (Math.random() - 0.6) * 7,
+            life: 25 + Math.random() * 15,
+            color
+        });
+    }
+}
+
+function initPlayers() {
+    players = [
+        // User Team (Attacks Right Hoop)
+        { id: 0, team: 'user', num: '23', role: 'PG', x: 360, y: 322, z: 0, vz: 0, stamina: 100, shooting: false, shotMeter: 0, greenStart: 0.68, greenEnd: 0.84, stun: 0, crossCooldown: 0, stealCooldown: 0 },
+        { id: 1, team: 'user', num: '3',  role: 'SG', x: 430, y: 190, z: 0, vz: 0, stamina: 100, shooting: false, shotMeter: 0, greenStart: 0.68, greenEnd: 0.84, stun: 0, crossCooldown: 0, stealCooldown: 0 },
+        { id: 2, team: 'user', num: '34', role: 'C',  x: 450, y: 450, z: 0, vz: 0, stamina: 100, shooting: false, shotMeter: 0, greenStart: 0.68, greenEnd: 0.84, stun: 0, crossCooldown: 0, stealCooldown: 0 },
+
+        // CPU Team (Attacks Left Hoop)
+        { id: 3, team: 'cpu', num: '0',  role: 'PG', x: 640, y: 322, z: 0, vz: 0, stamina: 100, shooting: false, shotMeter: 0, stun: 0, aiTimer: 0, stealCooldown: 0 },
+        { id: 4, team: 'cpu', num: '7',  role: 'SG', x: 570, y: 190, z: 0, vz: 0, stamina: 100, shooting: false, shotMeter: 0, stun: 0, aiTimer: 0, stealCooldown: 0 },
+        { id: 5, team: 'cpu', num: '15', role: 'C',  x: 550, y: 450, z: 0, vz: 0, stamina: 100, shooting: false, shotMeter: 0, stun: 0, aiTimer: 0, stealCooldown: 0 }
+    ];
+}
+
+function resetPossession(teamWithBall) {
+    initPlayers();
+    ball.inFlight = false;
+    ball.vx = 0; ball.vy = 0; ball.vz = 0;
+    shotClock = 24;
+
+    if (teamWithBall === 'user') {
+        players[0].x = 240; players[0].y = 322;
+        ball.owner = players[0];
+    } else {
+        players[3].x = 760; players[3].y = 322;
+        ball.owner = players[3];
+    }
+}
+
+function startGame() {
+    userScore = 0;
+    cpuScore = 0;
+    quarter = 1;
+    quarterTime = 60;
+    state = 'PLAYING';
+    resetPossession('user');
+}
+
+// Get the user player currently controlled (ball handler, or closest to ball)
+function getControlledUser() {
+    if (ball.owner && ball.owner.team === 'user') return ball.owner;
+    let best = players[0];
+    let bestDist = Infinity;
+    for (let i = 0; i < 3; i++) {
+        const d = Math.hypot(players[i].x - ball.x, players[i].y - ball.y);
+        if (d < bestDist) { bestDist = d; best = players[i]; }
+    }
+    return best;
+}
+
+function isThreePointer(px, py, attackingTeam) {
+    const hoop = attackingTeam === 'user' ? COURT.rightHoop : COURT.leftHoop;
+    return Math.hypot(px - hoop.x, py - hoop.y) > COURT.threeRadius;
+}
+
+function handleActionDown(code) {
+    const ctrl = getControlledUser();
+
+    // SHOOT (on Offense) or BLOCK (on Defense)
+    if (code === 'Space' || code === 'KeyJ') {
+        if (ball.owner === ctrl && !ctrl.shooting) {
+            ctrl.shooting = true;
+            ctrl.shotMeter = 0;
+            ctrl.vz = 5.2; // Jump shot lift
+
+            // Dynamic Green Window based on open space & distance!
+            const hoop = COURT.rightHoop;
+            const dist = Math.hypot(ctrl.x - hoop.x, ctrl.y - hoop.y);
+            let defenderDist = 999;
+            for (let i = 3; i < 6; i++) {
+                defenderDist = Math.min(defenderDist, Math.hypot(players[i].x - ctrl.x, players[i].y - ctrl.y));
+            }
+            const contestPenalty = defenderDist < 48 ? 0.09 : 0;
+            const rangePenalty = dist > 260 ? 0.05 : 0;
+            const windowWidth = Math.max(0.05, 0.17 - contestPenalty - rangePenalty);
+            ctrl.greenStart = 0.72;
+            ctrl.greenEnd = 0.72 + windowWidth;
+        } else if (!ball.owner || ball.owner.team === 'cpu') {
+            // Jump to Block / Rebound
+            if (ctrl.z === 0) ctrl.vz = 6.2;
+        }
+    }
+
+    // PASS (on Offense) or STEAL (on Defense)
+    if (code === 'KeyX' || code === 'KeyK') {
+        if (ball.owner === ctrl && !ctrl.shooting) {
+            // Find best open teammate ahead
+            const mates = players.filter(p => p.team === 'user' && p.id !== ctrl.id);
+            mates.sort((a, b) => b.x - a.x);
+            const target = mates[0];
+            passBall(ctrl, target);
+        } else if (ball.owner && ball.owner.team === 'cpu' && ctrl.stealCooldown === 0) {
+            ctrl.stealCooldown = 45;
+            const d = Math.hypot(ctrl.x - ball.owner.x, ctrl.y - ball.owner.y);
+            if (d < 42 && Math.random() < (ball.owner.stun > 0 ? 0.65 : 0.28)) {
+                ball.owner = ctrl;
+                playSFX('cross');
+                triggerCallout('STEAL!', '#00e5ff');
+            }
+        }
+    }
+
+    // CROSSOVER / ANKLE BREAKER
+    if ((code === 'ShiftLeft' || code === 'ShiftRight' || code === 'KeyL') && ball.owner === ctrl && ctrl.crossCooldown === 0 && !ctrl.shooting) {
+        ctrl.crossCooldown = 40;
+        playSFX('cross');
+        // Quick lateral juke + ankle breaker check on nearby defender
+        const jukeDir = keys['ArrowUp'] || keys['KeyW'] ? -1 : (keys['ArrowDown'] || keys['KeyS'] ? 1 : (ctrl.y > 322 ? -1 : 1));
+        ctrl.y = Math.max(COURT.top + 15, Math.min(COURT.bottom - 15, ctrl.y + jukeDir * 36));
+        ctrl.x = Math.min(COURT.right - 20, ctrl.x + 18);
+        spawnParticles(ctrl.x, ctrl.y, 0, '#e0aaff', 10);
+
+        for (let i = 3; i < 6; i++) {
+            const def = players[i];
+            if (Math.hypot(def.x - ctrl.x, def.y - ctrl.y) < 62 && Math.random() < 0.45) {
+                def.stun = 75;
+                triggerCallout('ANKLE BREAKER!', '#ff2a85');
+            }
+        }
+    }
+}
+
+function handleActionUp(code) {
+    if (code === 'Space' || code === 'KeyJ') {
+        const ctrl = getControlledUser();
+        if (ctrl.shooting) {
+            releaseShot(ctrl);
+        }
+    }
+}
+
+function passBall(from, to) {
+    ball.owner = null;
+    ball.inFlight = true;
+    ball.targetHoop = null;
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const dist = Math.max(1, Math.hypot(dx, dy));
+    const speed = 13;
+    ball.vx = (dx / dist) * speed;
+    ball.vy = (dy / dist) * speed;
+    ball.vz = 1.8;
+    ball.z = 24;
+    playSFX('cross');
+}
+
+function releaseShot(shooter) {
+    shooter.shooting = false;
+    const hoop = shooter.team === 'user' ? COURT.rightHoop : COURT.leftHoop;
+    const m = shooter.shotMeter;
+
+    const isGreen = (m >= shooter.greenStart && m <= shooter.greenEnd);
+    const accuracy = isGreen ? 1.0 : Math.max(0.08, 1 - Math.abs(m - (shooter.greenStart + shooter.greenEnd) / 2) * 2.2);
+    const willMake = isGreen || (Math.random() < accuracy * 0.72);
+
+    ball.owner = null;
+    ball.lastShooter = shooter;
+    ball.inFlight = true;
+    ball.isThree = isThreePointer(shooter.x, shooter.y, shooter.team);
+    ball.isGreen = isGreen;
+    ball.targetHoop = { x: hoop.x, y: hoop.y, z: hoop.z, willMake };
+
+    if (isGreen) {
+        playSFX('green');
+        triggerCallout(ball.isThree ? 'GREEN 3PT!' : 'GREEN RELEASE!', '#00ff66');
+        spawnParticles(shooter.x, shooter.y, 35, '#00ff66', 20);
+    } else if (m < shooter.greenStart - 0.12) {
+        triggerCallout('SLIGHTLY EARLY', '#ffd700');
+    } else if (m > shooter.greenEnd + 0.12) {
+        triggerCallout('SLIGHTLY LATE', '#ffd700');
+    }
+
+    // Arc trajectory toward the rim
+    const flightFrames = 38;
+    const missOffsetX = willMake ? 0 : (Math.random() > 0.5 ? 16 : -16);
+    const missOffsetY = willMake ? 0 : (Math.random() - 0.5) * 22;
+
+    ball.vx = (hoop.x + missOffsetX - shooter.x) / flightFrames;
+    ball.vy = (hoop.y + missOffsetY - shooter.y) / flightFrames;
+    // Solve vertical velocity to land at hoop.z after flightFrames with gravity 0.35
+    const g = 0.35;
+    ball.z = shooter.z + 28;
+    ball.vz = (hoop.z - ball.z + 0.5 * g * flightFrames * flightFrames) / flightFrames;
+}
+
+// --- UPDATE SIMULATION ---
+function update(dt) {
+    if (calloutTimer > 0) calloutTimer--;
+
+    if (state === 'SCORE_PAUSE') {
+        pauseTimer--;
+        if (pauseTimer <= 0) {
+            state = 'PLAYING';
+            resetPossession(ball.lastShooter && ball.lastShooter.team === 'user' ? 'cpu' : 'user');
+        }
+        return;
+    }
+
+    if (state !== 'PLAYING') return;
+
+    // Clocks
+    quarterTime -= dt;
+    if (ball.owner) shotClock -= dt;
+
+    if (shotClock <= 0) {
+        playSFX('buzzer');
+        triggerCallout('SHOT CLOCK VIOLATION', '#ff2a55');
+        resetPossession(ball.owner.team === 'user' ? 'cpu' : 'user');
+        return;
+    }
+
+    if (quarterTime <= 0) {
+        playSFX('buzzer');
+        if (quarter < 4) {
+            quarter++;
+            quarterTime = 60;
+            triggerCallout(`START OF Q${quarter}`, '#e0aaff');
+            resetPossession(quarter % 2 === 1 ? 'user' : 'cpu');
+        } else if (userScore === cpuScore) {
+            quarter++;
+            quarterTime = 30;
+            triggerCallout('OVERTIME!', '#ffd700');
+            resetPossession('user');
+        } else {
+            state = 'GAMEOVER';
+        }
+        return;
+    }
+
+    const ctrl = getControlledUser();
+
+    // --- UPDATE ALL PLAYERS ---
+    players.forEach(p => {
+        if (p.stun > 0) p.stun--;
+        if (p.crossCooldown > 0) p.crossCooldown--;
+        if (p.stealCooldown > 0) p.stealCooldown--;
+
+        // Vertical Jump Physics
+        if (p.z > 0 || p.vz !== 0) {
+            p.z += p.vz;
+            p.vz -= 0.38;
+            if (p.z <= 0) {
+                p.z = 0;
+                p.vz = 0;
+                if (p.shooting) releaseShot(p);
+            }
+        }
+
+        // Shot Meter Fill
+        if (p.shooting) {
+            p.shotMeter += 0.022;
+            if (p.shotMeter >= 1.05) {
+                releaseShot(p);
+            }
+            return;
+        }
+
+        if (p.stun > 0) return; // Frozen from ankle breaker!
+
+        // USER CONTROLLED PLAYER
+        if (p.id === ctrl.id) {
+            let mx = 0, my = 0;
+            if (keys['ArrowLeft'] || keys['KeyA']) mx -= 1;
+            if (keys['ArrowRight'] || keys['KeyD']) mx += 1;
+            if (keys['ArrowUp'] || keys['KeyW']) my -= 1;
+            if (keys['ArrowDown'] || keys['KeyS']) my += 1;
+
+            const sprinting = (keys['KeyC'] || keys['KeyI']) && p.stamina > 5 && (mx !== 0 || my !== 0);
+            if (sprinting) p.stamina = Math.max(0, p.stamina - 0.55);
+            else p.stamina = Math.min(100, p.stamina + 0.25);
+
+            const speed = sprinting ? 5.6 : 3.9;
+            if (mx !== 0 && my !== 0) { mx *= 0.707; my *= 0.707; }
+
+            p.x = Math.max(COURT.left + 14, Math.min(COURT.right - 14, p.x + mx * speed));
+            p.y = Math.max(COURT.top + 14, Math.min(COURT.bottom - 14, p.y + my * speed));
+        } else {
+            // AI TEAMMATES & CPU OPPONENTS
+            runAI(p);
+        }
+    });
+
+    // --- UPDATE BALL ---
+    if (ball.owner) {
+        ball.dribblePhase += 0.22;
+        ball.x = ball.owner.x + (ball.owner.team === 'user' ? 12 : -12);
+        ball.y = ball.owner.y + 4;
+        ball.z = ball.owner.shooting ? ball.owner.z + 26 : Math.abs(Math.sin(ball.dribblePhase)) * 16;
+        if (ball.z < 2 && !ball.owner.shooting && Math.sin(ball.dribblePhase - 0.22) > 0) {
+            playSFX('dribble');
+        }
+    } else {
+        // Ball in Air (Pass, Shot, or Loose Rebound)
+        ball.x += ball.vx;
+        ball.y += ball.vy;
+        ball.z += ball.vz;
+        ball.vz -= 0.35;
+
+        // Bounce off floor
+        if (ball.z <= 0) {
+            ball.z = 0;
+            ball.vz = -ball.vz * 0.62;
+            ball.vx *= 0.85;
+            ball.vy *= 0.85;
+            ball.targetHoop = null;
+            if (Math.abs(ball.vz) > 1.5) playSFX('dribble');
+        }
+
+        // Check Shot Reaching Hoop
+        if (ball.targetHoop && ball.vz < 0) {
+            const h = ball.targetHoop;
+            const d = Math.hypot(ball.x - h.x, ball.y - h.y);
+            if (d < 22 && Math.abs(ball.z - h.z) < 18) {
+                if (h.willMake) {
+                    // BUCKET!
+                    const pts = ball.isThree ? 3 : 2;
+                    if (ball.lastShooter.team === 'user') userScore += pts;
+                    else cpuScore += pts;
+
+                    playSFX('swish');
+                    spawnParticles(h.x, h.y, h.z, ball.isGreen ? '#00ff66' : '#ffd700', 25);
+                    if (!ball.isGreen) triggerCallout(pts === 3 ? '3-POINTER!' : 'GOOD!', '#ffd700');
+
+                    ball.targetHoop = null;
+                    ball.vx = 0; ball.vy = 0; ball.vz = -2;
+                    state = 'SCORE_PAUSE';
+                    pauseTimer = 65;
+                    return;
+                } else {
+                    // RIM CLANK -> LIVE REBOUND!
+                    playSFX('rim');
+                    ball.targetHoop = null;
+                    ball.vz = 4.5 + Math.random() * 2;
+                    ball.vx = (ball.lastShooter.team === 'user' ? -1 : 1) * (2.5 + Math.random() * 3);
+                    ball.vy = (Math.random() - 0.5) * 5;
+                }
+            }
+        }
+
+        // Catching / Rebounding Ball
+        if (!ball.targetHoop) {
+            for (const p of players) {
+                const reachZ = p.z + 36;
+                if (Math.hypot(p.x - ball.x, p.y - ball.y) < 24 && ball.z <= reachZ) {
+                    // Don't immediately catch own pass
+                    if (ball.inFlight && ball.lastShooter === p && ball.z > 18) continue;
+                    ball.owner = p;
+                    ball.inFlight = false;
+                    shotClock = 24;
+                    if (ball.z > 20) triggerCallout('REBOUND!', '#00e5ff');
+                    break;
+                }
+            }
+        }
+    }
+
+    // Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx; pt.y += pt.vy; pt.life--;
+        if (pt.life <= 0) particles.splice(i, 1);
+    }
+}
+
+function runAI(p) {
+    const isUserTeam = p.team === 'user';
+    const hasBall = (ball.owner === p);
+    const teamHasBall = ball.owner && ball.owner.team === p.team;
+
+    let tx = p.x, ty = p.y;
+
+    if (hasBall) {
+        // CPU Ball Handler AI
+        p.aiTimer++;
+        const hoop = COURT.leftHoop;
+        tx = hoop.x + 150;
+        ty = 322 + Math.sin(p.aiTimer * 0.04) * 110;
+
+        // Shoot when open or shot clock low
+        const distToHoop = Math.hypot(p.x - hoop.x, p.y - hoop.y);
+        if ((distToHoop < 230 && p.aiTimer > 65 && Math.random() < 0.03) || shotClock < 3.5) {
+            p.vz = 5.2;
+            p.shotMeter = 0.62 + Math.random() * 0.25;
+            p.greenStart = 0.72; p.greenEnd = 0.82;
+            releaseShot(p);
+            return;
+        }
+    } else if (teamHasBall) {
+        // Off-Ball Spacing Spots
+        const attackRight = isUserTeam;
+        if (p.role === 'SG') {
+            tx = attackRight ? 740 : 260;
+            ty = 175;
+        } else if (p.role === 'C') {
+            tx = attackRight ? 805 : 195;
+            ty = 445;
+        } else {
+            tx = attackRight ? 660 : 340;
+            ty = 322;
+        }
+    } else if (!ball.owner) {
+        // Chase Loose Ball / Rebound!
+        tx = ball.x;
+        ty = ball.y;
+    } else {
+        // Defense: Guard matching role + shade toward hoop
+        const matchIdx = isUserTeam ? p.id + 3 : p.id - 3;
+        const mark = players[matchIdx];
+        const ownHoop = isUserTeam ? COURT.leftHoop : COURT.rightHoop;
+        tx = mark.x * 0.78 + ownHoop.x * 0.22;
+        ty = mark.y * 0.78 + ownHoop.y * 0.22;
+
+        // CPU Contest Shot
+        if (!isUserTeam && mark.shooting && Math.hypot(p.x - mark.x, p.y - mark.y) < 42 && p.z === 0) {
+            p.vz = 6.0;
+        }
+    }
+
+    const dx = tx - p.x;
+    const dy = ty - p.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist > 6) {
+        const spd = !ball.owner ? 4.2 : 3.3;
+        p.x += (dx / dist) * spd;
+        p.y += (dy / dist) * spd;
+    }
+}
+
+// --- RENDERING ---
+function drawCourt() {
+    // Arena Dark Background
+    ctx.fillStyle = '#07020d';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Hardwood Floor
+    const wood = ctx.createLinearGradient(0, COURT.top, 0, COURT.bottom);
+    wood.addColorStop(0, '#c68b53');
+    wood.addColorStop(0.5, '#dfa468');
+    wood.addColorStop(1, '#b87b43');
+    ctx.fillStyle = wood;
+    ctx.fillRect(COURT.left, COURT.top, COURT.right - COURT.left, COURT.bottom - COURT.top);
+
+    // Court Out-of-Bounds Apron
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(COURT.left, COURT.top, COURT.right - COURT.left, COURT.bottom - COURT.top);
+
+    // Painted Keys (Left & Right)
+    ctx.fillStyle = userTeam.court;
+    ctx.fillRect(COURT.left, 267, 130, 110);
+    ctx.strokeRect(COURT.left, 267, 130, 110);
+
+    ctx.fillStyle = cpuTeam.court;
+    ctx.fillRect(COURT.right - 130, 267, 130, 110);
+    ctx.strokeRect(COURT.right - 130, 267, 130, 110);
+
+    // Half-Court Line & Center Logo
+    ctx.beginPath();
+    ctx.moveTo(500, COURT.top);
+    ctx.lineTo(500, COURT.bottom);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(500, 322, 52, 0, Math.PI * 2);
+    ctx.fillStyle = '#12071d';
+    ctx.fill();
+    ctx.strokeStyle = '#b026ff';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = "900 16px 'Orbitron', sans-serif";
+    ctx.textAlign = 'center';
+    ctx.fillText('2K', 500, 328);
+
+    // 3-Point Arcs
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(COURT.leftHoop.x, COURT.leftHoop.y, COURT.threeRadius, -Math.PI * 0.43, Math.PI * 0.43);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(COURT.rightHoop.x, COURT.rightHoop.y, COURT.threeRadius, Math.PI * 0.57, Math.PI * 1.43);
+    ctx.stroke();
+}
+
+function drawHoop(hoop, isRight) {
+    const dir = isRight ? 1 : -1;
+    // Stanchion Pole
+    ctx.fillStyle = '#222';
+    ctx.fillRect(hoop.x + dir * 24, hoop.y - hoop.z - 25, 10, hoop.z + 25);
+
+    // Glass Backboard
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.5;
+    ctx.fillRect(hoop.x + dir * 16 - 3, hoop.y - hoop.z - 36, 6, 48);
+    ctx.strokeRect(hoop.x + dir * 16 - 3, hoop.y - hoop.z - 36, 6, 48);
+
+    // Net
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(hoop.x - 13, hoop.y - hoop.z);
+    ctx.lineTo(hoop.x - 8, hoop.y - hoop.z + 22);
+    ctx.lineTo(hoop.x + 8, hoop.y - hoop.z + 22);
+    ctx.lineTo(hoop.x + 13, hoop.y - hoop.z);
+    ctx.stroke();
+
+    // Orange Rim
+    ctx.strokeStyle = '#ff5500';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.ellipse(hoop.x, hoop.y - hoop.z, 14, 5, 0, 0, Math.PI * 2);
+    ctx.stroke();
+}
+
+function drawPlayer(p, isControlled) {
+    const t = p.team === 'user' ? userTeam : cpuTeam;
+    const drawY = p.y - p.z;
+
+    // Ground Shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y + 4, 14, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 2K Controlled Player Ring Under Feet
+    if (isControlled) {
+        ctx.strokeStyle = p.team === 'user' ? '#b026ff' : '#ff2a55';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y + 4, 20, 9, 0, 0, Math.PI * 2);
+        ctx.stroke();
+    }
+
+    // Stunned Stars (Ankle Breaker!)
+    if (p.stun > 0) {
+        ctx.fillStyle = '#ffd700';
+        ctx.font = "900 12px 'Orbitron'";
+        ctx.textAlign = 'center';
+        ctx.fillText('★ STUNNED ★', p.x, drawY - 46);
+    }
+
+    // Jersey Body
+    ctx.fillStyle = t.primary;
+    ctx.beginPath();
+    ctx.roundRect(p.x - 11, drawY - 26, 22, 24, 6);
+    ctx.fill();
+    ctx.strokeStyle = t.secondary;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Jersey Number
+    ctx.fillStyle = t.secondary;
+    ctx.font = "900 10px 'Orbitron', sans-serif";
+    ctx.textAlign = 'center';
+    ctx.fillText(p.num, p.x, drawY - 10);
+
+    // Head
+    ctx.fillStyle = '#8d5524';
+    ctx.beginPath();
+    ctx.arc(p.x, drawY - 33, 8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 2K CURVED SHOT METER
+    if (p.shooting) {
+        const mx = p.x + 24;
+        const my = drawY - 22;
+        const radius = 26;
+
+        // Meter Track
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.arc(mx, my, radius, -Math.PI * 0.4, Math.PI * 0.4);
+        ctx.stroke();
+
+        // Green Release Window
+        const startAng = -Math.PI * 0.4 + p.greenStart * (Math.PI * 0.8);
+        const endAng = -Math.PI * 0.4 + Math.min(1, p.greenEnd) * (Math.PI * 0.8);
+        ctx.strokeStyle = '#00ff66';
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.arc(mx, my, radius, startAng, endAng);
+        ctx.stroke();
+
+        // Current Fill Bar
+        const fillAng = -Math.PI * 0.4 + Math.min(1, p.shotMeter) * (Math.PI * 0.8);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(mx, my, radius, -Math.PI * 0.4, fillAng);
+        ctx.stroke();
+    }
+}
+
+function drawHUD() {
+    const ctrl = getControlledUser();
+
+    // Top 2K Broadcast Scorebug
+    ctx.fillStyle = 'rgba(10, 3, 18, 0.92)';
+    ctx.strokeStyle = '#b026ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(230, 14, 540, 56, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    // User Team Box
+    ctx.fillStyle = userTeam.primary;
+    ctx.fillRect(242, 22, 130, 40);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = "900 18px 'Orbitron', sans-serif";
+    ctx.textAlign = 'left';
+    ctx.fillText(userTeam.abbr, 252, 49);
+    ctx.textAlign = 'right';
+    ctx.fillText(userScore, 362, 49);
+
+    // CPU Team Box
+    ctx.fillStyle = cpuTeam.primary;
+    ctx.fillRect(628, 22, 130, 40);
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'left';
+    ctx.fillText(cpuTeam.abbr, 638, 49);
+    ctx.textAlign = 'right';
+    ctx.fillText(cpuScore, 748, 49);
+
+    // Quarter, Game Clock & 24s Shot Clock
+    const mins = Math.floor(Math.max(0, quarterTime) / 60);
+    const secs = Math.floor(Math.max(0, quarterTime) % 60).toString().padStart(2, '0');
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#cfa8ff';
+    ctx.font = "700 12px 'Orbitron', sans-serif";
+    ctx.fillText(quarter <= 4 ? `Q${quarter}` : 'OT', 440, 36);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = "900 18px 'Orbitron', sans-serif";
+    ctx.fillText(`${mins}:${secs}`, 440, 56);
+
+    // Shot Clock
+    ctx.fillStyle = shotClock <= 5 ? '#ff2a55' : '#ffd700';
+    ctx.font = "900 22px 'Orbitron', sans-serif";
+    ctx.fillText(Math.ceil(shotClock), 560, 50);
+    ctx.fillStyle = '#aaa';
+    ctx.font = "700 10px 'Orbitron', sans-serif";
+    ctx.fillText('SHOT', 560, 62);
+
+    // Bottom Stamina & 3PT Indicator
+    ctx.fillStyle = 'rgba(10, 3, 18, 0.85)';
+    ctx.fillRect(360, 526, 280, 24);
+    ctx.fillStyle = ctrl.stamina > 25 ? '#00e5ff' : '#ff2a55';
+    ctx.fillRect(364, 530, (ctrl.stamina / 100) * 272, 16);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = "700 11px 'Orbitron', sans-serif";
+    ctx.textAlign = 'center';
+    ctx.fillText(`STAMINA  |  ${isThreePointer(ctrl.x, ctrl.y, 'user') ? '3PT RANGE' : '2PT RANGE'}`, 500, 542);
+
+    // Dynamic 2K Feedback Callout Banner
+    if (calloutTimer > 0) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, calloutTimer / 20);
+        ctx.font = "900 28px 'Orbitron', sans-serif";
+        ctx.textAlign = 'center';
+        ctx.fillStyle = calloutColor;
+        ctx.shadowColor = '#000';
+        ctx.shadowBlur = 12;
+        ctx.fillText(calloutText, 500, 108);
+        ctx.restore();
+    }
+}
+
+function draw() {
+    drawCourt();
+
+    // Depth-sort Players, Hoops, and Ball by Y coordinate
+    const renderList = [];
+    const ctrl = getControlledUser();
+
+    players.forEach(p => renderList.push({ y: p.y, fn: () => drawPlayer(p, p.id === ctrl.id) }));
+    renderList.push({ y: COURT.leftHoop.y, fn: () => drawHoop(COURT.leftHoop, false) });
+    renderList.push({ y: COURT.rightHoop.y, fn: () => drawHoop(COURT.rightHoop, true) });
+    renderList.push({
+        y: ball.y,
+        fn: () => {
+            // Ball Shadow
+            ctx.fillStyle = 'rgba(0,0,0,0.35)';
+            ctx.beginPath();
+            ctx.ellipse(ball.x, ball.y + 4, 8, 4, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Basketball
+            const bzY = ball.y - ball.z;
+            ctx.fillStyle = ball.isGreen ? '#00ff66' : '#ff6b00';
+            ctx.beginPath();
+            ctx.arc(ball.x, bzY, 8.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#222';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+        }
+    });
+
+    renderList.sort((a, b) => a.y - b.y);
+    renderList.forEach(item => item.fn());
+
+    // Particles
+    for (const pt of particles) {
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(pt.x - 3, pt.y - 3, 6, 6);
+    }
+
+    drawHUD();
+
+    // Title & Game Over Overlays
+    if (state === 'TITLE') {
+        ctx.fillStyle = 'rgba(3, 1, 5, 0.82)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = "900 56px 'Orbitron', sans-serif";
+        ctx.shadowColor = '#b026ff'; ctx.shadowBlur = 25;
+        ctx.fillText('NBA 2K ARCADE', 500, 220);
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#00ff66';
+        ctx.font = "700 20px 'Orbitron', sans-serif";
+        ctx.fillText('GREEN RELEASE SHOT METER • ANKLE BREAKERS • 3V3 FULL COURT', 500, 268);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = "600 20px 'Plus Jakarta Sans', sans-serif";
+        ctx.fillText('Pick Your Teams Above & Press SPACE to Tip Off!', 500, 340);
+    } else if (state === 'GAMEOVER') {
+        ctx.fillStyle = 'rgba(3, 1, 5, 0.86)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.textAlign = 'center';
+        const won = userScore > cpuScore;
+        ctx.fillStyle = won ? '#00ff66' : '#ff2a55';
+        ctx.font = "900 50px 'Orbitron', sans-serif";
+        ctx.fillText(won ? 'VICTORY!' : 'FINAL BUZZER', 500, 215);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = "800 32px 'Orbitron', sans-serif";
+        ctx.fillText(`${userTeam.abbr} ${userScore}  -  ${cpuScore} ${cpuTeam.abbr}`, 500, 275);
+        ctx.font = "600 18px 'Plus Jakarta Sans', sans-serif";
+        ctx.fillText('Press SPACE for a Rematch', 500, 340);
+    }
+}
+
+let lastTime = performance.now();
+function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+}
+
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
