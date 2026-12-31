@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TUBE CLICKER | THE BEST GAMES</title>
+    <link rel="preconnect" href="https://googleapis.com">
+    <link rel="preconnect" href="https://gstatic.com" crossorigin>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <style>
+        :root {
+            --bg-black: #030105;
+            --neon-purple: #b026ff;
+            --neon-glow: #e0aaff;
+            --yt-red: #ff0033;
+            --card-bg: rgba(16, 6, 28, 0.88);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-black);
+            color: #ffffff;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* Top Bar */
+        .top-bar {
+            width: 100%;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 20px;
+            background: rgba(10, 3, 18, 0.95);
+            border-bottom: 1px solid rgba(176, 38, 255, 0.4);
+            z-index: 20;
+        }
+
+        .btn {
+            text-decoration: none;
+            color: #e0aaff;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 8px 14px;
+            border-radius: 8px;
+            border: 1px solid rgba(176, 38, 255, 0.55);
+            background: rgba(18, 7, 29, 0.9);
+            box-shadow: 0 0 12px rgba(176, 38, 255, 0.25);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn:hover {
+            color: #fff;
+            border-color: #fff;
+            box-shadow: 0 0 18px rgba(224, 170, 255, 0.85);
+        }
+
+        .channel-title {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            font-size: 1.15rem;
+            letter-spacing: 2px;
+            text-shadow: 0 0 12px var(--yt-red);
+        }
+
+        /* Main 3-Column Studio Layout */
+        .studio-layout {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1.25fr 1.1fr;
+            gap: 16px;
+            padding: 16px;
+            max-width: 1400px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .panel {
+            background: var(--card-bg);
+            border: 1px solid rgba(176, 38, 255, 0.4);
+            border-radius: 16px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 25px rgba(176, 38, 255, 0.2);
+        }
+
+        .panel-header {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 900;
+            letter-spacing: 1.5px;
+            color: #e0aaff;
+            padding-bottom: 10px;
+            margin-bottom: 14px;
+            border-bottom: 1px solid rgba(176, 38, 255, 0.3);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* --- LEFT PANEL: PLAY BUTTON TROPHY SHELF --- */
+        .trophy-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            overflow-y: auto;
+        }
+
+        .trophy-card {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: rgba(10, 3, 18, 0.75);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            opacity: 0.45;
+            transition: all 0.3s ease;
+        }
+
+        .trophy-card.unlocked {
+            opacity: 1;
+            border-color: var(--trophy-color, #fff);
+            box-shadow: 0 0 18px var(--trophy-glow, rgba(255,255,255,0.35));
+            background: rgba(28, 12, 46, 0.9);
+        }
+
+        .mini-plaque {
+            width: 46px;
+            height: 34px;
+            border-radius: 7px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.95rem;
+            color: #111;
+            font-weight: 900;
+            flex-shrink: 0;
+            box-shadow: inset 0 0 8px rgba(255,255,255,0.6);
+        }
+
+        .trophy-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .trophy-name {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.82rem;
+            font-weight: 800;
+        }
+
+        .trophy-req {
+            font-size: 0.75rem;
+            color: #cfa8ff;
+        }
+
+        /* --- CENTER PANEL: YOUTUBE CLICKER STAGE --- */
+        .center-stage {
+            align-items: center;
+            justify-content: space-between;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .sub-counter-box {
+            margin-top: 8px;
+        }
+
+        .sub-count {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(2rem, 3.6vw, 3rem);
+            font-weight: 900;
+            color: #ffffff;
+            text-shadow: 0 0 18px var(--yt-red), 0 0 35px var(--neon-purple);
+        }
+
+        .sub-label {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem;
+            letter-spacing: 3px;
+            color: #ff4d6d;
+            font-weight: 700;
+            margin-top: 2px;
+        }
+
+        .rates-row {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            margin-top: 10px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.76rem;
+            color: #cfa8ff;
+        }
+
+        .rates-row span {
+            color: #00ff66;
+            font-weight: 800;
+        }
+
+        /* Big Clickable YouTube Logo Button */
+        .yt-button-wrap {
+            position: relative;
+            margin: 22px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .yt-logo-btn {
+            width: 230px;
+            height: 160px;
+            border-radius: 36px;
+            background: linear-gradient(145deg, #ff0033, #b80024);
+            border: 3px solid #ff758f;
+            box-shadow:
+                0 0 30px rgba(255, 0, 51, 0.7),
+                0 0 65px rgba(176, 38, 255, 0.45),
+                inset 0 4px 14px rgba(255, 255, 255, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.08s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.15s ease;
+            position: relative;
+        }
+
+        .yt-logo-btn:hover {
+            transform: scale(1.04);
+            box-shadow:
+                0 0 42px rgba(255, 0, 51, 0.95),
+                0 0 80px rgba(224, 170, 255, 0.65);
+        }
+
+        .yt-logo-btn:active, .yt-logo-btn.pop {
+            transform: scale(0.93);
+        }
+
+        .yt-logo-btn.viral {
+            border-color: #ffd700;
+            box-shadow:
+                0 0 50px #ffd700,
+                0 0 90px #ff0033;
+        }
+
+        /* White Play Triangle inside YouTube Logo */
+        .play-triangle {
+            width: 0;
+            height: 0;
+            border-top: 34px solid transparent;
+            border-bottom: 34px solid transparent;
+            border-left: 58px solid #ffffff;
+            margin-left: 12px;
+            filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.4));
+            pointer-events: none;
+        }
+
+        /* Next Play Button Goal Progress */
+        .goal-box {
+            width: 100%;
+            background: rgba(10, 3, 18, 0.85);
+            border: 1px solid rgba(176, 38, 255, 0.4);
+            border-radius: 12px;
+            padding: 12px 14px;
+        }
+
+        .goal-top {
+            display: flex;
+            justify-content: space-between;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.74rem;
+            margin-bottom: 7px;
+            color: #e0aaff;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #ff0033, #b026ff, #00ff66);
+            transition: width 0.2s ease;
+        }
+
+        /* Viral Hype Bar */
+        .hype-wrap {
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .hype-label {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.7rem;
+            color: #ffd700;
+            margin-bottom: 4px;
+        }
+
+        .hype-track {
+            width: 100%;
+            height: 7px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .hype-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #ff6b00, #ffd700);
+        }
+
+        /* Floating +Subs Popup */
+        .float-sub {
+            position: fixed;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            font-size: 1.15rem;
+            color: #ffffff;
+            text-shadow: 0 0 10px #ff0033, 0 2px 4px #000;
+            pointer-events: none;
+            z-index: 40;
+            animation: floatUp 0.85s ease-out forwards;
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-75px) scale(1.2); }
+        }
+
+        /* Golden Sponsor Bonus Orb */
+        .sponsor-orb {
+            position: fixed;
+            padding: 10px 16px;
+            border-radius: 30px;
+            background: linear-gradient(90deg, #ffd700, #ff9900);
+            color: #090311;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            font-size: 0.78rem;
+            box-shadow: 0 0 25px #ffd700;
+            cursor: pointer;
+            z-index: 35;
+            animation: pulseOrb 0.8s infinite alternate;
+        }
+
+        @keyframes pulseOrb {
+            from { transform: scale(1); }
+            to { transform: scale(1.1); }
+        }
+
+        /* --- RIGHT PANEL: CREATOR UPGRADES SHOP --- */
+        .shop-list {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            overflow-y: auto;
+            max-height: 68vh;
+            padding-right: 4px;
+        }
+
+        .upgrade-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 12px;
+            border-radius: 12px;
+            background: rgba(24, 9, 40, 0.85);
+            border: 1px solid rgba(176, 38, 255, 0.35);
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+
+        .upgrade-item:hover:not(.locked) {
+            border-color: #ffffff;
+            transform: translateX(-3px);
+            box-shadow: 0 0 16px rgba(176, 38, 255, 0.5);
+        }
+
+        .upgrade-item.locked {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .upg-left {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .upg-name {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.82rem;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        .upg-desc {
+            font-size: 0.74rem;
+            color: #cfa8ff;
+        }
+
+        .upg-right {
+            text-align: right;
+            flex-shrink: 0;
+        }
+
+        .upg-cost {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 900;
+            color: #00ff66;
+        }
+
+        .upg-owned {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.7rem;
+            color: #e0aaff;
+            margin-top: 2px;
+        }
+
+        /* Milestone Unlock Toast Banner */
+        .unlock-banner {
+            position: fixed;
+            top: 72px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 12px 24px;
+            border-radius: 12px;
+            background: rgba(16, 6, 28, 0.96);
+            border: 2px solid #ffd700;
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.65);
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            font-size: 0.9rem;
+            color: #ffd700;
+            z-index: 50;
+            display: none;
+            text-align: center;
+        }
+
+        @media (max-width: 960px) {
+            .studio-layout {
+                grid-template-columns: 1fr;
+            }
+            .shop-list { max-height: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">
+        <a href="index.html" class="btn">← BACK TO HUB</a>
+        <div class="channel-title">▶ TUBE CREATOR CLICKER</div>
+        <button class="btn" id="reset-save-btn">RESET CHANNEL</button>
+    </div>
+
+    <div class="unlock-banner" id="unlock-banner">🏆 NEW PLAY BUTTON UNLOCKED!</div>
+
+    <div class="studio-layout">
+        <!-- Left Panel: Play Button Awards Shelf -->
+        <div class="panel">
+            <div class="panel-header">
+                <span>🏆 PLAY BUTTON GOALS</span>
+                <span id="trophy-count" style="color:#00ff66; font-size:0.8rem;">0 / 6</span>
+            </div>
+            <div class="trophy-list" id="trophy-list"></div>
+        </div>
+
+        <!-- Center Panel: YouTube Logo Clicker -->
+        <div class="panel center-stage">
+            <div class="sub-counter-box">
+                <div class="sub-count" id="sub-display">0</div>
+                <div class="sub-label">SUBSCRIBERS</div>
+                <div class="rates-row">
+                    <div>PER CLICK: <span id="spc-display">1</span></div>
+                    <div>PER SECOND: <span id="sps-display">0</span></div>
+                </div>
+            </div>
+
+            <div class="yt-button-wrap">
+                <button class="yt-logo-btn" id="yt-btn" aria-label="Gain Subscribers">
+                    <div class="play-triangle"></div>
+                </button>
+            </div>
+
+            <div style="width:100%;">
+                <div class="goal-box">
+                    <div class="goal-top">
+                        <span id="next-goal-name">NEXT GOAL: CUSTOM URL BADGE</span>
+                        <span id="next-goal-pct">0%</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" id="goal-fill"></div>
+                    </div>
+                </div>
+
+                <div class="hype-wrap">
+                    <div class="hype-label" id="hype-text">VIRAL HYPE METER (CLICK FAST FOR 2X!)</div>
+                    <div class="hype-track">
+                        <div class="hype-fill" id="hype-fill"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Panel: Creator Studio Upgrades -->
+        <div class="panel">
+            <div class="panel-header">
+                <span>⚡ STUDIO UPGRADES</span>
+                <span style="font-size:0.72rem; color:#cfa8ff;">BOOST GROWTH</span>
+            </div>
+            <div class="shop-list" id="shop-list"></div>
+        </div>
+    </div>
+
+<script>
+// --- SOUND EFFECTS ---
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playSFX(type) {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain); gain.connect(audioCtx.destination);
+
+    if (type === 'click') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(360 + Math.random() * 80, now);
+        osc.frequency.exponentialRampToValueAtTime(580, now + 0.05);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+        osc.start(now); osc.stop(now + 0.06);
+    } else if (type === 'buy') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.12);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+        osc.start(now); osc.stop(now + 0.13);
+    } else if (type === 'trophy') {
+        [523.25, 659.25, 783.99, 1046.50].forEach((f, idx) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'triangle';
+            o.connect(g); g.connect(audioCtx.destination);
+            o.frequency.setValueAtTime(f, now + idx * 0.08);
+            g.gain.setValueAtTime(0.11, now + idx * 0.08);
+            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.35);
+            o.start(now + idx * 0.08); o.stop(now + idx * 0.08 + 0.35);
+        });
+    }
+}
+
+// --- PLAY BUTTON MILESTONES ---
+const PLAY_BUTTONS = [
+    { id: 'url',     name: 'Custom Channel Badge', req: 100,       bg: 'linear-gradient(135deg, #b026ff, #6a0dad)', color: '#e0aaff', glow: 'rgba(176,38,255,0.5)' },
+    { id: 'silver',  name: 'Silver Play Button',   req: 100000,    bg: 'linear-gradient(135deg, #f8f9fa, #adb5bd)', color: '#e9ecef', glow: 'rgba(233,236,239,0.5)' },
+    { id: 'gold',    name: 'Gold Play Button',     req: 1000000,   bg: 'linear-gradient(135deg, #ffd700, #d4a017)', color: '#ffd700', glow: 'rgba(255,215,0,0.55)' },
+    { id: 'diamond', name: 'Diamond Play Button',  req: 10000000,  bg: 'linear-gradient(135deg, #90e0ef, #00b4d8)', color: '#00f5d4', glow: 'rgba(0,245,212,0.6)' },
+    { id: 'ruby',    name: 'Custom Ruby Button',   req: 50000000,  bg: 'linear-gradient(135deg, #ff0055, #9b0036)', color: '#ff2a85', glow: 'rgba(255,42,133,0.6)' },
+    { id: 'reddia',  name: 'Red Diamond Button',   req: 100000000, bg: 'linear-gradient(135deg, #ff1744, #4a0012)', color: '#ff5252', glow: 'rgba(255,23,68,0.75)' }
+];
+
+// --- CREATOR UPGRADES ---
+const UPGRADES = [
+    { id: 'thumb',   name: 'Clickbait Thumbnails',  baseCost: 15,       spc: 1,      sps: 0,      desc: '+1 Sub per click' },
+    { id: 'mic',     name: 'Neon Condenser Mic',    baseCost: 60,       spc: 0,      sps: 2,      desc: '+2 Subs / sec' },
+    { id: 'shorts',  name: 'Viral Shorts Uploader', baseCost: 250,      spc: 5,      sps: 8,      desc: '+5 / click & +8 / sec' },
+    { id: 'editor',  name: 'Pro Video Editor',      baseCost: 1100,     spc: 0,      sps: 35,     desc: '+35 Subs / sec' },
+    { id: 'cam',     name: '8K Cinema Camera',      baseCost: 4500,     spc: 40,     sps: 90,     desc: '+40 / click & +90 / sec' },
+    { id: 'collab',  name: 'Creator Collab House',  baseCost: 18000,    spc: 0,      sps: 420,    desc: '+420 Subs / sec' },
+    { id: 'sponsor', name: 'Mega Brand Deal',       baseCost: 75000,    spc: 350,    sps: 1600,   desc: '+350 / click & +1.6K / sec' },
+    { id: 'beast',   name: '$1,000,000 Challenge',  baseCost: 350000,   spc: 1500,   sps: 7500,   desc: '+1.5K / click & +7.5K / sec' },
+    { id: 'dubbing', name: 'Global Multi-Language', baseCost: 1800000,  spc: 8000,   sps: 38000,  desc: '+8K / click & +38K / sec' },
+    { id: 'algo',    name: 'Own The Algorithm',     baseCost: 12000000, spc: 55000,  sps: 250000, desc: '+55K / click & +250K / sec' }
+];
+
+// --- GAME STATE ---
+let game = {
+    subs: 0,
+    totalSubsEarned: 0,
+    owned: {},
+    unlockedButtons: []
+};
+
+let hype = 0; // 0..100
+let viralActive = false;
+
+// Load Save
+const saved = localStorage.getItem('tbg_youtube_clicker');
+if (saved) {
+    try {
+        const parsed = JSON.parse(saved);
+        game = { ...game, ...parsed };
+    } catch (_) {}
+}
+
+function formatNum(n) {
+    if (n >= 1e9) return (n / 1e9).toFixed(2) + 'B';
+    if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+    if (n >= 1e4) return (n / 1e3).toFixed(1) + 'K';
+    return Math.floor(n).toLocaleString();
+}
+
+function getUpgradeCost(upg) {
+    const count = game.owned[upg.id] || 0;
+    return Math.floor(upg.baseCost * Math.pow(1.16, count));
+}
+
+function getStats() {
+    let spc = 1;
+    let sps = 0;
+    UPGRADES.forEach(u => {
+        const count = game.owned[u.id] || 0;
+        spc += u.spc * count;
+        sps += u.sps * count;
+    });
+    const mult = viralActive ? 2 : 1;
+    return { spc: spc * mult, sps: sps * mult };
+}
+
+// --- RENDER TROPHY SHELF ---
+function renderTrophies() {
+    const list = document.getElementById('trophy-list');
+    list.innerHTML = '';
+    let unlockedCount = 0;
+
+    PLAY_BUTTONS.forEach(pb => {
+        const unlocked = game.unlockedButtons.includes(pb.id);
+        if (unlocked) unlockedCount++;
+
+        const card = document.createElement('div');
+        card.className = 'trophy-card' + (unlocked ? ' unlocked' : '');
+        card.style.setProperty('--trophy-color', pb.color);
+        card.style.setProperty('--trophy-glow', pb.glow);
+
+        card.innerHTML = `
+            <div class="mini-plaque" style="background:${pb.bg};">▶</div>
+            <div class="trophy-info">
+                <div class="trophy-name" style="color:${unlocked ? pb.color : '#fff'};">${pb.name}</div>
+                <div class="trophy-req">${unlocked ? '✓ UNLOCKED' : formatNum(pb.req) + ' Subscribers'}</div>
+            </div>
+        `;
+        list.appendChild(card);
+    });
+
+    document.getElementById('trophy-count').textContent = `${unlockedCount} / ${PLAY_BUTTONS.length}`;
+}
+
+// --- RENDER UPGRADE SHOP ---
+function renderShop() {
+    const list = document.getElementById('shop-list');
+    list.innerHTML = '';
+
+    UPGRADES.forEach(u => {
+        const cost = getUpgradeCost(u);
+        const count = game.owned[u.id] || 0;
+        const canAfford = game.subs >= cost;
+
+        const row = document.createElement('div');
+        row.className = 'upgrade-item' + (canAfford ? '' : ' locked');
+        row.innerHTML = `
+            <div class="upg-left">
+                <div class="upg-name">${u.name}</div>
+                <div class="upg-desc">${u.desc}</div>
+            </div>
+            <div class="upg-right">
+                <div class="upg-cost">${formatNum(cost)} subs</div>
+                <div class="upg-owned">OWNED: ${count}</div>
+            </div>
+        `;
+        row.onclick = () => {
+            if (game.subs >= cost) {
+                game.subs -= cost;
+                game.owned[u.id] = count + 1;
+                playSFX('buy');
+                updateUI();
+                renderShop();
+            }
+        };
+        list.appendChild(row);
+    });
+}
+
+// --- CHECK PLAY BUTTON MILESTONES ---
+function checkMilestones() {
+    let newlyUnlocked = null;
+    PLAY_BUTTONS.forEach(pb => {
+        if (!game.unlockedButtons.includes(pb.id) && game.totalSubsEarned >= pb.req) {
+            game.unlockedButtons.push(pb.id);
+            newlyUnlocked = pb;
+        }
+    });
+
+    if (newlyUnlocked) {
+        playSFX('trophy');
+        renderTrophies();
+        const banner = document.getElementById('unlock-banner');
+        banner.textContent = `🏆 UNLOCKED: ${newlyUnlocked.name.toUpperCase()}!`;
+        banner.style.display = 'block';
+        setTimeout(() => { banner.style.display = 'none'; }, 3200);
+    }
+}
+
+// --- UPDATE HUD ---
+function updateUI() {
+    const { spc, sps } = getStats();
+    document.getElementById('sub-display').textContent = formatNum(game.subs);
+    document.getElementById('spc-display').textContent = formatNum(spc);
+    document.getElementById('sps-display').textContent = formatNum(sps);
+
+    // Next Play Button Goal
+    const nextGoal = PLAY_BUTTONS.find(pb => !game.unlockedButtons.includes(pb.id));
+    if (nextGoal) {
+        const pct = Math.min(100, (game.totalSubsEarned / nextGoal.req) * 100);
+        document.getElementById('next-goal-name').textContent = `NEXT: ${nextGoal.name.toUpperCase()} (${formatNum(nextGoal.req)})`;
+        document.getElementById('next-goal-pct').textContent = `${pct.toFixed(1)}%`;
+        document.getElementById('goal-fill').style.width = `${pct}%`;
+    } else {
+        document.getElementById('next-goal-name').textContent = `ALL PLAY BUTTONS UNLOCKED!`;
+        document.getElementById('next-goal-pct').textContent = `100%`;
+        document.getElementById('goal-fill').style.width = `100%`;
+    }
+
+    // Update shop affordability without rebuilding DOM every frame
+    const items = document.querySelectorAll('.upgrade-item');
+    UPGRADES.forEach((u, idx) => {
+        if (!items[idx]) return;
+        const cost = getUpgradeCost(u);
+        items[idx].classList.toggle('locked', game.subs < cost);
+    });
+}
+
+// --- CLICKING THE YOUTUBE LOGO ---
+const ytBtn = document.getElementById('yt-btn');
+
+function clickYouTube(clientX, clientY) {
+    const { spc } = getStats();
+    game.subs += spc;
+    game.totalSubsEarned += spc;
+
+    // Build Hype Meter
+    hype = Math.min(100, hype + 6.5);
+    if (hype >= 100 && !viralActive) {
+        viralActive = true;
+        ytBtn.classList.add('viral');
+        document.getElementById('hype-text').textContent = "🔥 VIRAL TRENDING ACTIVE! (2X SUBS!) 🔥";
+    }
+
+    playSFX('click');
+    ytBtn.classList.remove('pop');
+    void ytBtn.offsetWidth;
+    ytBtn.classList.add('pop');
+
+    // Floating +Subscribers popup
+    const pop = document.createElement('div');
+    pop.className = 'float-sub';
+    pop.textContent = `+${formatNum(spc)}`;
+    const rx = clientX + (Math.random() - 0.5) * 50;
+    const ry = clientY - 15;
+    pop.style.left = `${rx}px`;
+    pop.style.top = `${ry}px`;
+    document.body.appendChild(pop);
+    setTimeout(() => pop.remove(), 850);
+
+    checkMilestones();
+    updateUI();
+}
+
+ytBtn.addEventListener('pointerdown', (e) => {
+    clickYouTube(e.clientX, e.clientY);
+});
+
+// --- GOLDEN SPONSOR BONUS DROPS ---
+function spawnSponsorDrop() {
+    const orb = document.createElement('div');
+    orb.className = 'sponsor-orb';
+    orb.textContent = '💰 SPONSOR BONUS!';
+    orb.style.left = `${15 + Math.random() * 65}vw`;
+    orb.style.top = `${20 + Math.random() * 55}vh`;
+
+    orb.onclick = () => {
+        const { sps, spc } = getStats();
+        const bonus = Math.max(25, Math.floor(sps * 15 + spc * 20));
+        game.subs += bonus;
+        game.totalSubsEarned += bonus;
+        playSFX('trophy');
+        orb.remove();
+        checkMilestones();
+        updateUI();
+    };
+
+    document.body.appendChild(orb);
+    setTimeout(() => { if (orb.parentNode) orb.remove(); }, 6500);
+}
+
+// --- MAIN PASSIVE & HYPE LOOP ---
+setInterval(() => {
+    const { sps } = getStats();
+    if (sps > 0) {
+        const tickGain = sps / 10;
+        game.subs += tickGain;
+        game.totalSubsEarned += tickGain;
+        checkMilestones();
+    }
+
+    // Decay Hype Meter
+    if (viralActive) {
+        hype -= 1.4;
+        if (hype <= 0) {
+            hype = 0;
+            viralActive = false;
+            ytBtn.classList.remove('viral');
+            document.getElementById('hype-text').textContent = "VIRAL HYPE METER (CLICK FAST FOR 2X!)";
+        }
+    } else if (hype > 0) {
+        hype = Math.max(0, hype - 0.9);
+    }
+
+    document.getElementById('hype-fill').style.width = `${hype}%`;
+    updateUI();
+}, 100);
+
+// Spawn Sponsor Bonus every ~28 seconds
+setInterval(spawnSponsorDrop, 28000);
+
+// Auto-Save every 5 seconds
+setInterval(() => {
+    localStorage.setItem('tbg_youtube_clicker', JSON.stringify(game));
+}, 5000);
+
+document.getElementById('reset-save-btn').onclick = () => {
+    if (confirm("Reset your YouTube channel and start back at 0 subscribers?")) {
+        localStorage.removeItem('tbg_youtube_clicker');
+        game = { subs: 0, totalSubsEarned: 0, owned: {}, unlockedButtons: [] };
+        renderTrophies();
+        renderShop();
+        updateUI();
+    }
+};
+
+renderTrophies();
+renderShop();
+updateUI();
+</script>
+</body>
+</html>
