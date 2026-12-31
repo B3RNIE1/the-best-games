@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WORDLE | THE BEST GAMES</title>
+    <link rel="preconnect" href="https://googleapis.com">
+    <link rel="preconnect" href="https://gstatic.com" crossorigin>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <style>
+        :root {
+            --bg-black: #030105;
+            --neon-purple: #b026ff;
+            --neon-glow: #e0aaff;
+            --tile-border: rgba(176, 38, 255, 0.45);
+            --green: #00c853;
+            --yellow: #eab308;
+            --absent: #272230;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-black);
+            color: #ffffff;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 16px;
+        }
+
+        /* Top Navigation Bar */
+        .top-bar {
+            width: 100%;
+            max-width: 600px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 14px;
+            border-bottom: 1px solid rgba(176, 38, 255, 0.3);
+            margin-bottom: 16px;
+        }
+
+        .back-btn, .new-btn {
+            text-decoration: none;
+            color: #e0aaff;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 8px 14px;
+            border-radius: 8px;
+            border: 1px solid rgba(176, 38, 255, 0.5);
+            background: rgba(18, 7, 29, 0.85);
+            box-shadow: 0 0 12px rgba(176, 38, 255, 0.25);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .back-btn:hover, .new-btn:hover {
+            color: #fff;
+            border-color: #fff;
+            box-shadow: 0 0 18px rgba(224, 170, 255, 0.8);
+        }
+
+        .title {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            font-size: 1.5rem;
+            letter-spacing: 4px;
+            text-shadow: 0 0 12px var(--neon-purple);
+        }
+
+        /* Stats Strip */
+        .stats-bar {
+            display: flex;
+            gap: 24px;
+            margin-bottom: 14px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.75rem;
+            color: #cfa8ff;
+        }
+
+        .stat-box span {
+            color: #fff;
+            font-weight: 900;
+            font-size: 0.95rem;
+        }
+
+        /* Toast Notification */
+        #toast {
+            height: 34px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 10px;
+        }
+
+        .toast-msg {
+            background: #ffffff;
+            color: #030105;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            font-size: 0.82rem;
+            padding: 7px 16px;
+            border-radius: 8px;
+            box-shadow: 0 0 20px var(--neon-glow);
+            letter-spacing: 1px;
+        }
+
+        /* 6x5 Letter Grid */
+        .board {
+            display: grid;
+            grid-template-rows: repeat(6, 1fr);
+            gap: 8px;
+            margin-bottom: 24px;
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+        }
+
+        .tile {
+            width: 58px;
+            height: 58px;
+            border: 2px solid var(--tile-border);
+            border-radius: 10px;
+            background: rgba(18, 7, 29, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.75rem;
+            font-weight: 900;
+            color: #ffffff;
+            transition: transform 0.15s ease, border-color 0.15s ease;
+        }
+
+        .tile.filled {
+            border-color: var(--neon-glow);
+            box-shadow: 0 0 12px rgba(176, 38, 255, 0.35);
+            animation: pop 0.12s ease;
+        }
+
+        .tile.correct {
+            background: var(--green);
+            border-color: #69f0ae;
+            box-shadow: 0 0 16px rgba(0, 200, 83, 0.5);
+        }
+
+        .tile.present {
+            background: var(--yellow);
+            border-color: #fde047;
+            color: #0a0510;
+            box-shadow: 0 0 16px rgba(234, 179, 8, 0.45);
+        }
+
+        .tile.absent {
+            background: var(--absent);
+            border-color: #3f384d;
+            color: #8c829e;
+        }
+
+        .tile.flip {
+            animation: flipTile 0.45s ease forwards;
+        }
+
+        .row.shake {
+            animation: shakeRow 0.35s ease;
+        }
+
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.12); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes flipTile {
+            0% { transform: rotateX(0deg); }
+            50% { transform: rotateX(90deg); }
+            100% { transform: rotateX(0deg); }
+        }
+
+        @keyframes shakeRow {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-7px); }
+            40%, 80% { transform: translateX(7px); }
+        }
+
+        /* On-Screen Keyboard */
+        .keyboard {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .kb-row {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .key {
+            height: 50px;
+            min-width: 38px;
+            padding: 0 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(224, 170, 255, 0.3);
+            background: rgba(28, 12, 46, 0.9);
+            color: #ffffff;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            font-size: 0.85rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+            transition: all 0.15s ease;
+        }
+
+        .key:hover {
+            border-color: #ffffff;
+            box-shadow: 0 0 10px rgba(176, 38, 255, 0.5);
+        }
+
+        .key.wide {
+            flex: 1.5;
+            font-size: 0.72rem;
+        }
+
+        .key.correct { background: var(--green); border-color: #69f0ae; }
+        .key.present { background: var(--yellow); border-color: #fde047; color: #0a0510; }
+        .key.absent  { background: #16121d; border-color: #292236; color: #5b526b; }
+
+        @media (max-width: 480px) {
+            .tile { width: 50px; height: 50px; font-size: 1.5rem; }
+            .key { height: 44px; min-width: 28px; padding: 0 4px; font-size: 0.78rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">
+        <a href="index.html" class="back-btn">← HUB</a>
+        <div class="title">WORDLE</div>
+        <button class="new-btn" id="new-word-btn">NEW WORD</button>
+    </div>
+
+    <div class="stats-bar">
+        <div class="stat-box">PLAYED: <span id="stat-played">0</span></div>
+        <div class="stat-box">WIN %: <span id="stat-winpct">0</span>%</div>
+        <div class="stat-box">STREAK: <span id="stat-streak">0</span></div>
+    </div>
+
+    <div id="toast"></div>
+
+    <div class="board" id="board"></div>
+
+    <div class="keyboard" id="keyboard"></div>
+
+<script>
+// Curated 5-Letter Word List
+const WORDS = [
+    "ABACK", "ABASE", "ABASH", "ABATE", "ABBEY", "ABBOT", "ABHOR", "ABIDE", "ABLED", "ABODE", "ABORT", "ABOUT", "ABOVE", "ABUSE", "ABUZZ", "ABYSM", "ABYSS", "ACORN", "ACRID", "ACTED", "ACTOR", "ACUTE", "ADAGE", "ADAPT", "ADDED", "ADDER", "ADDLE", "ADEPT", "ADIEU", "ADIOS", "ADMAN", "ADMEN", "ADMIN", "ADMIT", "ADMIX", "ADOBE", "ADOPT", "ADORE", "ADORN", "ADULT", "AEGIS", "AERIE", "AFFIX", "AFIRE", "AFOOT", "AFORE", "AFOUL", "AFTER", "AGAIN", "AGAPE", "AGATE", "AGAVE", "AGENT", "AGILE", "AGING", "AGLOW", "AGONY", "AGORA", "AGREE", "AHEAD", "AIDED", "AIDER", "AIDES", "AILED", "AIMED", "AIMER", "AIOLI", "AIRED", "AISLE", "ALARM", "ALBUM", "ALDER", "ALERT", "ALGAE", "ALGAL", "ALIAS", "ALIBI", "ALIEN", "ALIGN", "ALIKE", "ALIVE", "ALLAY", "ALLEY", "ALLOT", "ALLOW", "ALLOY", "ALOFT", "ALONE", "ALONG", "ALOOF", "ALOUD", "ALPHA", "ALTAR", "ALTER", "AMASS", "AMAZE", "AMBER", "AMBLE", "AMEND", "AMIGO", "AMINO", "AMISS", "AMITY", "AMONG", "AMOUR", "AMPLE", "AMPLY", "AMUSE", "ANGEL", "ANGER", "ANGLE", "ANGRY", "ANGST", "ANIME", "ANION", "ANISE", "ANKLE", "ANNEX", "ANNOY", "ANNUL", "ANODE", "ANTIC", "ANVIL", "AORTA", "APACE", "APART", "APHID", "APING", "APNEA", "APPLE", "APPLY", "APRON", "APTLY", "ARBOR", "ARDOR", "ARENA", "ARGUE", "ARISE", "ARMED", "ARMOR", "AROMA", "AROSE", "ARRAY", "ARROW", "ARSON", "ARTSY", "ASCOT", "ASHEN", "ASHES", "ASIDE", "ASKED", "ASKER", "ASKEW", "ASPEN", "ASSAY", "ASSES", "ASSET", "ATOLL", "ATONE", "ATTIC", "AUDIO", "AUDIT", "AUGUR", "AUNTY", "AVAIL", "AVERT", "AVIAN", "AVOID", "AWAIT", "AWAKE", "AWARD", "AWARE", "AWASH", "AWFUL", "AWOKE", "AXIAL", "AXIOM", "AXION", "AZURE", "BABEL", "BABES", "BACKS", "BACON", "BADGE", "BADLY", "BAGEL", "BAGGY", "BAILS", "BAKED", "BAKER", "BAKES", "BALER", "BALES", "BALLS", "BALMY", "BANAL", "BANDS", "BANJO", "BANKS", "BARBS", "BARDS", "BARED", "BARER", "BARES", "BARGE", "BARKS", "BARNS", "BARON", "BASAL", "BASED", "BASER", "BASES", "BASIC", "BASIL", "BASIN", "BASIS", "BASTE", "BATCH", "BATED", "BATES", "BATHE", "BATHS", "BATON", "BATTY", "BAWDY", "BAYOU", "BEACH", "BEADS", "BEADY", "BEAKS", "BEAMS", "BEANS", "BEARD", "BEARS", "BEAST", "BEATS", "BEECH", "BEEFS", "BEEFY", "BEEPS", "BEERS", "BEETS", "BEFIT", "BEFOG", "BEGAN", "BEGAT", "BEGET", "BEGIN", "BEGUN", "BEING", "BELCH", "BELIE", "BELLE", "BELLS", "BELLY", "BELOW", "BELTS", "BENCH", "BENDS", "BERET", "BERRY", "BERTH", "BESET", "BETEL", "BEVEL", "BEZEL", "BIBLE", "BICEP", "BIDDY", "BIKED", "BIKER", "BIKES", "BILGE", "BILLS", "BILLY", "BINDS", "BINGE", "BINGO", "BIOME", "BIPED", "BIRCH", "BIRDS", "BIRTH", "BISON", "BITER", "BITES", "BITTY", "BLACK", "BLADE", "BLAME", "BLAND", "BLANK", "BLARE", "BLAST", "BLAZE", "BLEAK", "BLEAT", "BLEED", "BLEEP", "BLEND", "BLESS", "BLIMP", "BLIND", "BLINK", "BLISS", "BLITZ", "BLOAT", "BLOBS", "BLOCK", "BLOKE", "BLOND", "BLOOD", "BLOOM", "BLOWN", "BLOWS", "BLUER", "BLUES", "BLUFF", "BLUNT", "BLURB", "BLURT", "BLUSH", "BOARD", "BOARS", "BOAST", "BOATS", "BOBBY", "BODED", "BODES", "BOGEY", "BOGGY", "BOGUS", "BOILS", "BOLTS", "BOMBS", "BONDS", "BONED", "BONER", "BONES", "BONGO", "BONUS", "BOOBY", "BOOKS", "BOOMS", "BOOST", "BOOTH", "BOOTS", "BOOTY", "BOOZE", "BOOZY", "BORAX", "BORED", "BORER", "BORES", "BORNE", "BOSOM", "BOSSY", "BOTCH", "BOUGH", "BOULE", "BOUND", "BOUTS", "BOWED", "BOWEL", "BOWER", "BOWLS", "BOXED", "BOXER", "BOXES", "BRACE", "BRAID", "BRAIN", "BRAKE", "BRAND", "BRASH", "BRASS", "BRAVE", "BRAVO", "BRAWL", "BRAWN", "BREAD", "BREAK", "BREED", "BRIAR", "BRIBE", "BRICK", "BRIDE", "BRIEF", "BRINE", "BRING", "BRINK", "BRINY", "BRISK", "BROAD", "BROIL", "BROKE", "BROOD", "BROOK", "BROOM", "BROTH", "BROWN", "BROWS", "BRUNT", "BRUSH", "BRUTE", "BUCKS", "BUDDY", "BUDGE", "BUFFS", "BUGGY", "BUGLE", "BUILD", "BUILT", "BULBS", "BULGE", "BULKY", "BULLS", "BULLY", "BUMPS", "BUMPY", "BUNCH", "BUNKS", "BUNNY", "BUOYS", "BURLY", "BURNS", "BURNT", "BURPS", "BURRO", "BURST", "BUSES", "BUSHY", "BUSTS", "BUSTY", "BUYER", "BYLAW", "BYTES", "CABAL", "CABBY", "CABIN", "CABLE", "CACAO", "CACHE", "CACTI", "CADDY", "CADET", "CAGED", "CAGES", "CAGEY", "CAIRN", "CAKED", "CAKES", "CALLS", "CALMS", "CAMEL", "CAMEO", "CAMPS", "CANAL", "CANDY", "CANED", "CANES", "CANNY", "CANOE", "CANON", "CAPED", "CAPER", "CAPES", "CARAT", "CARDS", "CARED", "CARER", "CARES", "CARGO", "CAROL", "CARRY", "CARTS", "CARVE", "CASED", "CASES", "CASTE", "CASTS", "CATCH", "CATER", "CATTY", "CAULK", "CAUSE", "CAVED", "CAVES", "CEASE", "CEDAR", "CELLO", "CELLS", "CENTS", "CHAFE", "CHAFF", "CHAIN", "CHAIR", "CHALK", "CHAMP", "CHANT",
+ "CHAOS", "CHAPS", "CHARD", "CHARM", "CHART", "CHASE", "CHASM", "CHEAP", "CHEAT", "CHECK", "CHEEK", "CHEER", "CHEFS", "CHESS", "CHEST", "CHICK", "CHIDE", "CHIEF", "CHILD", "CHILI", "CHILL", "CHIME", "CHINA", "CHINS", "CHIPS", "CHIRP", "CHOCK", "CHOIR", "CHOKE", "CHOMP", "CHOPS", "CHORD", "CHORE", "CHOSE", "CHUCK", "CHUMP", "CHUMS", "CHUNK", "CHURN", "CHUTE", "CIDER", "CIGAR", "CINCH", "CIRCA", "CITED", "CITES", "CIVIC", "CIVIL", "CLACK", "CLAIM", "CLAMP", "CLAMS", "CLANG", "CLANK", "CLANS", "CLAPS", "CLASH", "CLASP", "CLASS", "CLAWS", "CLAYS", "CLEAN", "CLEAR", "CLEAT", "CLEFT", "CLERK", "CLICK", "CLIFF", "CLIMB", "CLING", "CLINK", "CLIPS", "CLOAK", "CLOCK", "CLODS", "CLOGS", "CLONE", "CLOSE", "CLOTH", "CLOUD", "CLOUT", "CLOVE", "CLOWN", "CLUBS", "CLUCK", "CLUED", "CLUES", "CLUMP", "CLUNG", "COACH", "COALS", "COAST", "COATS", "COBRA", "COCKY", "COCOA", "CODED", "CODER", "CODES", "COINS", "COLDS", "COLIC", "COLON", "COLOR", "COLTS", "COMAS", "COMBO", "COMBS", "COMES", "COMET", "COMFY", "COMIC", "COMMA", "CONCH", "CONDO", "CONES", "CONIC", "COOKS", "COOLS", "COOPS", "COPED", "COPES", "CORAL", "CORDS", "CORED", "CORES", "CORKS", "CORNS", "CORNY", "CORPS", "COSTS", "COUCH", "COUGH", "COULD", "COUNT", "COUPE", "COURT", "COVEN", "COVER", "COVES", "COVET", "COVEY", "COWED", "COWER", "COYLY", "CRABS", "CRACK", "CRAFT", "CRAGS", "CRAMP", "CRAMS", "CRANE", "CRANK", "CRASH", "CRASS", "CRATE", "CRAVE", "CRAWL", "CRAZE", "CRAZY", "CREAK", "CREAM", "CREDO", "CREED", "CREEK", "CREEP", "CREME", "CREPE", "CREPT", "CRESS", "CREST", "CREWS", "CRIBS", "CRICK", "CRIED", "CRIER", "CRIES", "CRIME", "CRIMP", "CRISP", "CROAK", "CROCK", "CRONE", "CRONY", "CROOK", "CROPS", "CROSS", "CROUP", "CROWD", "CROWN", "CROWS", "CRUDE", "CRUEL", "CRUMB", "CRUMP", "CRUSH", "CRUST", "CRYPT", "CUBED", "CUBES", "CUBIC", "CUFFS", "CUMIN", "CURBS", "CURED", "CURER", "CURES", "CURIO", "CURLS", "CURLY", "CURRY", "CURSE", "CURVE", "CURVY", "CUTIE", "CYBER", "CYCLE", "CYNIC", "DADDY", "DAILY", "DAIRY", "DAISY", "DALLY", "DANCE", "DANDY", "DARED", "DARER", "DARES", "DARKS", "DARNS", "DARTS", "DATED", "DATER", "DATES", "DATUM", "DAUNT", "DAWNS", "DEALS", "DEALT", "DEANS", "DEATH", "DEBAR", "DEBIT", "DEBTS", "DEBUG", "DEBUT", "DECAL", "DECAY", "DECKS", "DECOR", "DECOY", "DECRY", "DEEDS", "DEEMS", "DEFER", "DEIGN", "DEITY", "DELAY", "DELIS", "DELTA", "DELVE", "DEMON", "DEMUR", "DENIM", "DENSE", "DENTS", "DEPOT", "DEPTH", "DERBY", "DESKS", "DETER", "DETOX", "DEUCE", "DEVIL", "DIALS", "DIARY", "DICED", "DICER", "DICES", "DICEY", "DIGIT", "DILLY", "DIMLY", "DINED", "DINER", "DINES", "DINGO", "DINGY", "DIODE", "DIRGE", "DIRTY", "DISCO", "DISCS", "DISKS", "DITCH", "DITTO", "DITTY", "DIVAN", "DIVAS", "DIVED", "DIVER", "DIVES", "DIZZY", "DOCKS", "DODGE", "DODGY", "DOERS", "DOGMA", "DOING", "DOLLS", "DOLLY", "DOMED", "DOMES", "DONOR", "DONUT", "DOOMS", "DOORS", "DOPED", "DOPES", "DOPEY", "DOSED", "DOSES", "DOTED", "DOTES", "DOUBT", "DOUGH", "DOUSE", "DOVES", "DOWDY", "DOWEL", "DOWNS", "DOWNY", "DOWRY", "DOZED", "DOZEN", "DOZES", "DRAFT", "DRAGS", "DRAIN", "DRAKE", "DRAMA", "DRANK", "DRAPE", "DRAWL", "DRAWN", "DRAWS", "DREAD", "DREAM", "DRESS", "DRIED", "DRIER", "DRIES", "DRIFT", "DRILL", "DRINK", "DRIPS", "DRIVE", "DROIT", "DROLL", "DRONE", "DROOL", "DROOP", "DROPS", "DROSS", "DROVE", "DROWN", "DRUGS", "DRUMS", "DRUNK", "DRYER", "DRYLY", "DUCHY", "DUCKS", "DUCTS", "DUDES", "DUELS", "DUETS", "DUKES", "DULLS", "DULLY", "DUMMY", "DUMPS", "DUMPY", "DUNCE", "DUNES", "DUNKS", "DUPED", "DUPES", "DUSKY", "DUSTS", "DUSTY", "DUTCH", "DUVET", "DWARF", "DWELL", "DWELT", "DYING", "EAGER", "EAGLE", "EARLS", "EARLY", "EARNS", "EARTH", "EASED", "EASEL", "EASES", "EATEN", "EATER", "EAVES", "EBBED", "EBONY", "ECLAT", "EDGED", "EDGER", "EDGES", "EDICT", "EDIFY", "EDITS", "EERIE", "EGGED", "EGRET", "EIGHT", "EJECT", "EKING", "ELATE", "ELBOW", "ELDER", "ELECT", "ELEGY", "ELFIN", "ELIDE", "ELITE", "ELOPE", "ELUDE", "ELVES", "EMAIL", "EMBED", "EMBER", "EMCEE", "EMITS", "EMPTY", "ENACT", "ENDED", "ENDER", "ENDOW", "ENEMA", "ENEMY", "ENJOY", "ENNUI", "ENSUE", "ENTER", "ENTRY", "ENVOY", "EPOCH", "EPOXY", "EQUAL", "EQUIP", "ERASE", "ERECT", "ERODE", "ERROR", "ERUPT", "ESSAY", "ESTER", "ETHER", "ETHIC", "ETHOS", "ETUDE", "EVADE", "EVENS", "EVENT", "EVERY", "EVICT", "EVILS", "EVOKE", "EXACT", "EXALT", "EXAMS", "EXCEL", "EXERT", "EXILE", "EXIST", "EXITS", "EXPEL", "EXTOL", "EXTRA", "EXUDE", "EXULT", "EYING", "FABLE", "FACED", "FACER", "FACES", "FACET", "FACTS", "FADED", "FADER", "FADES", "FAILS", "FAINT",
+"FAIRY", "FAITH", "FAKED", "FAKER", "FAKES", "FALLS", "FALSE", "FAMED", "FANCY", "FANGS", "FANNY", "FARCE", "FARED", "FARES", "FARMS", "FATAL", "FATED", "FATES", "FATTY", "FAULT", "FAUNA", "FAVOR", "FEAST", "FEATS", "FECAL", "FEEDS", "FEELS", "FEIGN", "FEINT", "FELLA", "FELLS", "FELON", "FEMME", "FEMUR", "FENCE", "FERAL", "FERRY", "FETAL", "FETCH", "FETID", "FETUS", "FEUDS", "FEVER", "FEWER", "FIBER", "FICUS", "FIELD", "FIEND", "FIERY", "FIFTH", "FIFTY", "FIGHT", "FILED", "FILER", "FILES", "FILET", "FILLS", "FILLY", "FILMS", "FILMY", "FILTH", "FINAL", "FINCH", "FINDS", "FINED", "FINER", "FINES", "FIRED", "FIRER", "FIRES", "FIRMS", "FIRST", "FISHY", "FIXED", "FIXER", "FIXES", "FIZZY", "FJORD", "FLACK", "FLAGS", "FLAIL", "FLAIR", "FLAKE", "FLAKY", "FLAME", "FLANK", "FLAPS", "FLARE", "FLASH", "FLASK", "FLATS", "FLAWS", "FLEAS", "FLECK", "FLEET", "FLESH", "FLICK", "FLIED", "FLIER", "FLIES", "FLING", "FLINT", "FLIPS", "FLIRT", "FLOAT", "FLOCK", "FLOOD", "FLOOR", "FLOPS", "FLORA", "FLOSS", "FLOUR", "FLOUT", "FLOWN", "FLOWS", "FLUFF", "FLUID", "FLUKE", "FLUME", "FLUNG", "FLUNK", "FLUSH", "FLUTE", "FLYER", "FOAMS", "FOAMY", "FOCAL", "FOCUS", "FOGGY", "FOILS", "FOIST", "FOLDS", "FOLIO", "FOLKS", "FOLLY", "FONTS", "FOODS", "FOOLS", "FORAY", "FORCE", "FORDS", "FORGE", "FORGO", "FORKS", "FORMS", "FORTE", "FORTH", "FORTY", "FORUM", "FOUND", "FOUNT", "FOURS", "FOXES", "FOYER", "FRAIL", "FRAME", "FRANK", "FRAUD", "FREAK", "FREED", "FREER", "FREES", "FRESH", "FRIAR", "FRIED", "FRIER", "FRIES", "FRILL", "FRISK", "FRITZ", "FROCK", "FROGS", "FROND", "FRONT", "FROST", "FROTH", "FROWN", "FROZE", "FRUIT", "FUDGE", "FUELS", "FUGUE", "FULLY", "FUMED", "FUMES", "FUNDS", "FUNGI", "FUNKY", "FUNNY", "FUROR", "FURRY", "FUSED", "FUSEE", "FUSEL", "FUSER", "FUSES", "FUSIL", "FUSSY", "FUSTY", "FUZZY", "GAFFE", "GAILY", "GAINS", "GALES", "GALLS", "GAMED", "GAMER", "GAMES", "GAMMA", "GAMUT", "GANGS", "GAPED", "GAPES", "GASES", "GASPS", "GASSY", "GATED", "GATES", "GAUDY", "GAUGE", "GAUNT", "GAUZE", "GAVEL", "GAWKY", "GAYER", "GAYLY", "GAZED", "GAZER", "GAZES", "GEARS", "GECKO", "GEEKS", "GEEKY", "GEESE", "GENES", "GENIE", "GENRE", "GENTS", "GENUS", "GERMS", "GHOST", "GHOUL", "GIANT", "GIDDY", "GIFTS", "GILDS", "GILLS", "GIRLS", "GIRLY", "GIRTH", "GIVEN", "GIVER", "GIVES", "GLADE", "GLAND", "GLARE", "GLASS", "GLAZE", "GLEAM", "GLEAN", "GLIDE", "GLINT", "GLOAT", "GLOBE", "GLOOM", "GLORY", "GLOSS", "GLOVE", "GLOWS", "GLUED", "GLUES", "GLUEY", "GLYPH", "GNARL", "GNASH", "GNATS", "GNAWS", "GNOME", "GOADS", "GOALS", "GOATS", "GODLY", "GOING", "GOLEM", "GOLLY", "GONAD", "GONER", "GOODS", "GOODY", "GOOEY", "GOOFS", "GOOFY", "GOOSE", "GORED", "GORES", "GORGE", "GOUGE", "GOURD", "GOWNS", "GRABS", "GRACE", "GRADE", "GRAFT", "GRAIL", "GRAIN", "GRAND", "GRANT", "GRAPE", "GRAPH", "GRASP", "GRASS", "GRATE", "GRAVE", "GRAVY", "GRAZE", "GREAT", "GREED", "GREEK", "GREEN", "GREET", "GRIEF", "GRILL", "GRIME", "GRIMY", "GRIND", "GRINS", "GRIPE", "GRIPS", "GRIST", "GRITS", "GROAN", "GROIN", "GROOM", "GROPE", "GROSS", "GROUP", "GROUT", "GROVE", "GROWL", "GROWN", "GROWS", "GRUBS", "GRUEL", "GRUFF", "GRUNT", "GUARD", "GUAVA", "GUESS", "GUEST", "GUIDE", "GUILD", "GUILE", "GUILT", "GUISE", "GULCH", "GULLS", "GULLY", "GULPS", "GUMMY", "GUPPY", "GUSTO", "GUSTS", "GUSTY", "GYPSY", "HABIT", "HACKS", "HAILS", "HAIRS", "HAIRY", "HALES", "HALLS", "HALTS", "HALVE", "HANDS", "HANDY", "HANGS", "HAPPY", "HARDY", "HAREM", "HARMS", "HARPS", "HARPY", "HARRY", "HARSH", "HASTE", "HASTY", "HATCH", "HATED", "HATER", "HATES", "HAULS", "HAUNT", "HAUTE", "HAVEN", "HAVOC", "HAWKS", "HAZEL", "HEADS", "HEADY", "HEALS", "HEAPS", "HEARD", "HEARS", "HEART", "HEATH", "HEATS", "HEAVE", "HEAVY", "HEDGE", "HEEDS", "HEELS", "HEFTY", "HEIRS", "HEIST", "HELIX", "HELLO", "HELLS", "HELMS", "HELPS", "HENCE", "HERBS", "HERDS", "HERON", "HIDES", "HIGHS", "HIKED", "HIKER", "HIKES", "HILLS", "HILLY", "HILTS", "HINDS", "HINGE", "HINTS", "HIPPO", "HIPPY", "HIRED", "HIRER", "HIRES", "HITCH", "HIVES", "HOARD", "HOBBY", "HOIST", "HOLDS", "HOLED", "HOLES", "HOLLY", "HOMER", "HOMES", "HONED", "HONES", "HONEY", "HONKS", "HONOR", "HOODS", "HOOKS", "HOOPS", "HOPED", "HOPES", "HORDE", "HORNS",
+ "HORNY", "HORSE", "HOSTS", "HOTEL", "HOTLY", "HOUND", "HOURS", "HOUSE", "HOVEL", "HOVER", "HOWDY", "HOWLS", "HUMAN", "HUMID", "HUMOR", "HUMPH", "HUMPS", "HUMUS", "HUNCH", "HUNKS", "HUNKY", "HUNTS", "HURLS", "HURRY", "HURTS", "HUSKS", "HUSKY", "HUSSY", "HUTCH", "HYDRO", "HYENA", "HYMEN", "HYMNS", "HYPER", "ICIER", "ICILY", "ICING", "IDEAL", "IDEAS", "IDIOM", "IDIOT", "IDLED", "IDLER", "IDLES", "IDOLS", "IDYLL", "IGLOO", "ILIAC", "IMAGE", "IMBUE", "IMPEL", "IMPLY", "INANE", "INBOX", "INCUR", "INDEX", "INEPT", "INERT", "INFER", "INGOT", "INLAY", "INLET", "INNER", "INPUT", "INTER", "INTRO", "IONIC", "IRATE", "IRKED", "IRONS", "IRONY", "ISLES", "ISLET", "ISSUE", "ITCHY", "ITEMS", "IVORY", "JACKS", "JADED", "JADES", "JAILS", "JAUNT", "JAZZY", "JEANS", "JEEPS", "JELLY", "JERKS", "JERKY", "JESTS", "JETTY", "JEWEL", "JIFFY", "JOINS", "JOINT", "JOIST", "JOKED", "JOKER", "JOKES", "JOLLY", "JOLTS", "JOUST", "JUDGE", "JUICE", "JUICY", "JUMBO", "JUMPS", "JUMPY", "JUNCO", "JUNKS", "JUNKY", "JUNTA", "JUNTO", "JUROR", "KAPPA", "KARMA", "KAYAK", "KEBAB", "KEELS", "KEEPS", "KHAKI", "KICKS", "KILLS", "KILNS", "KILTS", "KINDS", "KINGS", "KIOSK", "KITES", "KITTY", "KNACK", "KNAVE", "KNEAD", "KNEED", "KNEEL", "KNEES", "KNELL", "KNELT", "KNIFE", "KNITS", "KNOBS", "KNOCK", "KNOLL", "KNOTS", "KNOWN", "KNOWS", "KOALA", "KRILL", "LABEL", "LABOR", "LACED", "LACES", "LACKS", "LADEN", "LADLE", "LAGER", "LAIRS", "LAKES", "LAMBS", "LAMPS", "LANCE", "LANDS", "LANES", "LANKY", "LAPEL", "LAPSE", "LARGE", "LARKS", "LARVA", "LASER", "LASSO", "LASTS", "LATCH", "LATER", "LATHE", "LATTE", "LAUGH", "LAWNS", "LAYER", "LEACH", "LEADS", "LEAFY", "LEAKS", "LEAKY", "LEANS", "LEAPS", "LEAPT", "LEARN", "LEASE", "LEASH", "LEAST", "LEAVE", "LEDGE", "LEECH", "LEERY", "LEFTS", "LEFTY", "LEGAL", "LEGGY", "LEMON", "LEMUR", "LENDS", "LEPER", "LEVEL", "LEVER", "LIBEL", "LICKS", "LIEGE", "LIFTS", "LIGHT", "LIKED", "LIKEN", "LIKES", "LILAC", "LIMBO", "LIMBS", "LIMES", "LIMIT", "LINED", "LINEN", "LINER", "LINES", "LINGO", "LINKS", "LIONS", "LIPID", "LISTS", "LITHE", "LIVED", "LIVEN", "LIVER", "LIVES", "LIVID", "LLAMA", "LOADS", "LOAFS", "LOAMY", "LOANS", "LOATH", "LOBBY", "LOBES", "LOCAL", "LOCKS", "LOCUS", "LODGE", "LOFTS", "LOFTY", "LOGIC", "LOGIN", "LOGOS", "LOINS", "LONER", "LONGS", "LOOKS", "LOOMS", "LOONS", "LOONY", "LOOPS", "LOOPY", "LOOSE", "LOOTS", "LORDS", "LORRY", "LOSER", "LOSES", "LOTUS", "LOUSE", "LOUSY", "LOUTS", "LOVED", "LOVER", "LOVES", "LOWER", "LOWLY", "LOYAL", "LUCID", "LUCKS", "LUCKY", "LUMEN", "LUMPS", "LUMPY", "LUNAR", "LUNCH", "LUNGE", "LUNGS", "LUPUS", "LURCH", "LURED", "LURES", "LURID", "LURKS", "LUSTS", "LUSTY", "LYING", "LYMPH", "LYNCH", "LYRIC", "MACAW", "MACHO", "MACRO", "MADAM", "MADLY", "MAFIA", "MAGIC", "MAGMA", "MAIDS", "MAILS", "MAIMS", "MAINS", "MAIZE", "MAJOR", "MAKER", "MAKES", "MALES", "MALLS", "MALTS", "MAMMA", "MAMMY", "MANGA", "MANGE", "MANGO", "MANGY", "MANIA", "MANIC", "MANLY", "MANOR", "MAPLE", "MARCH", "MARES", "MARKS", "MARRY", "MARSH", "MASKS", "MASON", "MASSE", "MASTS", "MATCH", "MATED", "MATES", "MATEY", "MAUVE", "MAXIM", "MAYBE", "MAYOR", "MAZES", "MEALS", "MEALY", "MEANS", "MEANT", "MEATS", "MEATY", "MECCA", "MEDAL", "MEDIA", "MEDIC", "MEETS", "MELEE", "MELON", "MELTS", "MEMOS", "MENDS", "MENUS", "MERCY", "MERGE", "MERIT", "MERRY", "MESSY", "METAL", "METER", "METRO", "MICRO", "MIDGE", "MIDST", "MIGHT", "MILES", "MILKS", "MILKY", "MILLS", "MIMED", "MIMES", "MIMIC", "MINCE", "MINDS", "MINED", "MINER", "MINES", "MINOR", "MINTS", "MINTY", "MINUS", "MIRTH", "MISER", "MISSY", "MISTS", "MISTY", "MITES", "MIXED", "MIXER", "MIXES", "MOANS", "MOATS", "MOCKS", "MODEL", "MODEM", "MODES", "MOGUL", "MOIST", "MOLAR", "MOLDS", "MOLDY", "MOLES", "MONEY", "MONKS", "MONTH", "MOODS", "MOODY", "MOONS", "MOOSE", "MORAL", "MORON",
+ "MORPH", "MOSSY", "MOTEL", "MOTIF", "MOTOR", "MOTTO", "MOULT", "MOUND", "MOUNT", "MOURN", "MOUSE", "MOUTH", "MOVED", "MOVER", "MOVES", "MOVIE", "MOWED", "MOWER", "MUCUS", "MUDDY", "MULCH", "MULES", "MUMMY", "MUNCH", "MURAL", "MURKY", "MUSHY", "MUSIC", "MUSKY", "MUSTY", "MYRRH", "NADIR", "NAILS", "NAIVE", "NAKED", "NAMED", "NAMER", "NAMES", "NANNY", "NASAL", "NASTY", "NATAL", "NAVAL", "NAVEL", "NEARS", "NECKS", "NEEDS", "NEEDY", "NEIGH", "NERDS", "NERDY", "NERVE", "NESTS", "NEVER", "NEWER", "NEWLY", "NICER", "NICHE", "NIECE", "NIGHT", "NINJA", "NINNY", "NINTH", "NOBLE", "NOBLY", "NOISE", "NOISY", "NOMAD", "NOOSE", "NORTH", "NOSED", "NOSES", "NOSEY", "NOTCH", "NOTED", "NOTES", "NOUNS", "NOVEL", "NUDGE", "NURSE", "NUTTY", "NYLON", "NYMPH", "OAKEN", "OASES", "OASIS", "OATHS", "OBESE", "OBEYS", "OCCUR", "OCEAN", "OCTAL", "OCTET", "ODDER", "ODDLY", "OFFAL", "OFFER", "OFTEN", "OILED", "OLDEN", "OLDER", "OLIVE", "OMBRE", "OMEGA", "ONION", "ONSET", "OPERA", "OPINE", "OPIUM", "OPTED", "OPTIC", "ORBIT", "ORDER", "ORGAN", "OTHER", "OTTER", "OUGHT", "OUNCE", "OUTDO", "OUTER", "OUTGO", "OVALS", "OVARY", "OVATE", "OVENS", "OVERT", "OVINE", "OVOID", "OWING", "OWNED", "OWNER", "OXIDE", "OZONE", "PACED", "PACER", "PACES", "PACKS", "PADDY", "PAGAN", "PAGED", "PAGER", "PAGES", "PAILS", "PAINS", "PAINT", "PAIRS", "PALER", "PALES", "PALMS", "PALSY", "PANEL", "PANES", "PANGS", "PANIC", "PANSY", "PANTS", "PAPAL", "PAPER", "PARER", "PARKA", "PARKS", "PARRY", "PARSE", "PARTS", "PARTY", "PASTA", "PASTE", "PASTY", "PATCH", "PATHS", "PATIO", "PATSY", "PATTY", "PAUSE", "PAVED", "PAVES", "PAWNS", "PAYEE", "PAYER", "PEACE", "PEACH", "PEAKS", "PEARL", "PEARS", "PECAN", "PECKS", "PEDAL", "PEEKS", "PEELS", "PEEPS", "PEERS", "PENAL", "PENCE", "PENNE", "PENNY", "PERCH", "PERIL", "PERKS", "PERKY", "PESKY", "PESTO", "PESTS", "PETAL", "PETTY", "PHASE", "PHONE", "PHONY", "PHOTO", "PIANO", "PICKS", "PICKY", "PIECE", "PIERS", "PIETY", "PIGGY", "PILED", "PILES", "PILLS", "PILOT", "PINCH", "PINED", "PINES", "PINGS", "PINKY", "PINTO", "PINTS", "PIOUS", "PIPED", "PIPER", "PIPES", "PITCH", "PITHY", "PIVOT", "PIXEL", "PIXIE", "PIZZA", "PLACE", "PLAID", "PLAIN", "PLAIT", "PLANE", "PLANK", "PLANS", "PLANT", "PLATE", "PLAYS", "PLAZA", "PLEAD", "PLEAS", "PLEAT", "PLIED", "PLIER", "PLIES", "PLOTS", "PLOWS", "PLOYD", "PLOYS", "PLUCK", "PLUGS", "PLUMB", "PLUME", "PLUMP", "PLUMS", "PLUNK", "PLUSH", "POEMS", "POESY", "POETS", "POINT", "POISE", "POKED", "POKER", "POKES", "POLAR", "POLES", "POLKA", "POLLS", "POLYP", "PONDS", "POOLS", "POPES", "POPPY", "PORCH", "PORED", "PORES", "PORKY", "PORTS", "POSED", "POSER", "POSES", "POSIT", "POSSE", "POSTS", "POUCH", "POUND", "POURS", "POUTY", "POWER", "PRANK", "PRAWN", "PRAYS", "PREEN", "PRESS", "PRICE", "PRICK", "PRIDE", "PRIED", "PRIES", "PRIME", "PRIMO", "PRINT", "PRIOR", "PRISM", "PRIVY", "PRIZE", "PROBE", "PRONE", "PRONG", "PROOF", "PROPS", "PROSE", "PROUD", "PROVE", "PROWL", "PROXY", "PRUDE", "PRUNE", "PSALM", "PUBIC", "PUDGY", "PUFFS", "PUFFY", "PULLS", "PULPY", "PULSE", "PUMPS", "PUNCH", "PUPAL", "PUPIL", "PUPPY", "PUREE", "PURER", "PURGE", "PURSE", "PUSHY", "PUTTY", "PYGMY", "QUACK", "QUAIL", "QUAKE", "QUALM", "QUARK", "QUART", "QUASH", "QUASI", "QUEEN", "QUEER", "QUELL", "QUERY", "QUEST", "QUEUE", "QUICK", "QUIET", "QUILL",
+ "QUILT", "QUIRK", "QUITE", "QUOTA", "QUOTE", "QUOTH", "RABBI", "RABID", "RACED", "RACER", "RACES", "RACKS", "RADAR", "RADII", "RADIO", "RADON", "RAFTS", "RAGED", "RAGES", "RAIDS", "RAILS", "RAINS", "RAINY", "RAISE", "RAJAH", "RAKED", "RAKES", "RALLY", "RALPH", "RAMEN", "RAMPS", "RANCH", "RANDY", "RANGE", "RANGY", "RANKS", "RAPID", "RARER", "RASPY", "RATED", "RATER", "RATES", "RATIO", "RATTY", "RAVED", "RAVEN", "RAVER", "RAVES", "RAWER", "RAYON", "RAZOR", "REACH", "REACT", "READS", "READY", "REALM", "REAMS", "REAPS", "REARM", "REBAR", "REBEL", "REBUS", "REBUT", "RECAP", "RECUR", "RECUT", "REEDS", "REEDY", "REEFS", "REEKS", "REELS", "REFER", "REFIT", "REGAL", "REHAB", "REIGN", "REINS", "RELAX", "RELAY", "RELIC", "REMIT", "RENAL", "RENDS", "RENEW", "RENTS", "REPAY", "REPEL", "REPLY", "RERUN", "RESET", "RESIN", "RESTS", "RETCH", "RETRO", "RETRY", "REUSE", "REVEL", "REVUE", "RHINO", "RHYME", "RIDER", "RIDES", "RIDGE", "RIFLE", "RIFTS", "RIGHT", "RIGID", "RIGOR", "RILED", "RILES", "RINGS", "RINSE", "RIOTS", "RIPEN", "RIPER", "RISEN", "RISER", "RISES", "RISKS", "RISKY", "RITES", "RITZY", "RIVAL", "RIVER", "RIVET", "ROACH", "ROADS", "ROAMS", "ROARS", "ROAST", "ROBED", "ROBES", "ROBIN", "ROBOT", "ROCKS", "ROCKY", "RODEO", "ROGER", "ROGUE", "ROLES", "ROLLS", "ROMAN", "ROOFS", "ROOKS", "ROOMS", "ROOMY", "ROOST", "ROOTS", "ROPED", "ROPER", "ROPES", "ROSES", "ROTOR", "ROUGE", "ROUGH", "ROUND", "ROUSE", "ROUTE", "ROVED", "ROVER", "ROVES", "ROWDY", "ROWED", "ROWER", "ROYAL", "RUDDY", "RUDER", "RUGBY", "RUINS", "RULED", "RULER", "RULES", "RUMBA", "RUMOR", "RUNES", "RUNGS", "RUPEE", "RURAL", "RUSTS", "RUSTY", "SABER", "SABLE", "SACKS", "SADLY", "SAFER", "SAFES", "SAGAS", "SAGES", "SAILS", "SAINT", "SAKES", "SALAD", "SALES", "SALLY", "SALON", "SALSA", "SALTS", "SALTY", "SALVE", "SALVO", "SANDS", "SANDY", "SANER", "SAPPY", "SASSY", "SATIN", "SATYR", "SAUCE", "SAUCY", "SAUNA", "SAUTE", "SAVED", "SAVER", "SAVES", "SAVOR", "SAVOY", "SAVVY", "SAWED", "SCALD", "SCALE", "SCALP", "SCALY", "SCAMP", "SCAMS", "SCANS", "SCANT", "SCARE", "SCARF", "SCARS", "SCARY", "SCENE", "SCENT", "SCION", "SCOFF", "SCOLD", "SCONE", "SCOOP", "SCOPE", "SCORE", "SCORN", "SCOUR", "SCOUT", "SCOWL", "SCRAM", "SCRAP", "SCREE", "SCREW", "SCRUB", "SCRUM", "SCUBA", "SEALS", "SEAMS", "SEATS", "SEDAN", "SEEDS", "SEEDY", "SEEKS", "SEEMS", "SEEPS", "SEGUE", "SEIZE", "SELLS", "SEMEN", "SENDS", "SENSE", "SEPIA", "SERIF", "SERUM", "SERVE", "SETUP", "SEVEN", "SEVER", "SEWED", "SEWER", "SHACK", "SHADE", "SHADY", "SHAFT", "SHAKE", "SHAKY", "SHALE", "SHALL", "SHALT", "SHAME", "SHANK", "SHAPE", "SHARD", "SHARE", "SHARK", "SHARP", "SHAVE", "SHAWL", "SHEAR", "SHEDS", "SHEEN", "SHEEP", "SHEER", "SHEET", "SHEIK", "SHELF", "SHELL", "SHIED", "SHIFT", "SHINE", "SHINS", "SHINY", "SHIPS", "SHIRE", "SHIRK", "SHIRT", "SHOAL", "SHOCK", "SHOES", "SHONE", "SHOOK", "SHOOT", "SHOPS", "SHORE", "SHORN", "SHORT", "SHOTS", "SHOUT", "SHOVE", "SHOWN", "SHOWS", "SHOWY", "SHRED", "SHREW", "SHRUB", "SHRUG", "SHUCK", "SHUNS", "SHUNT", "SHUSH", "SHYLY", "SIDED", "SIDES", "SIEGE", "SIEVE", "SIGHS", "SIGHT", "SIGMA", "SIGNS", "SILKS", "SILKY", "SILLY", "SINCE", "SINEW", "SINGE", "SINGS", "SINKS", "SINUS", "SIREN", "SISSY", "SITED", "SITES", "SIXTH", "SIXTY", "SIZED", "SIZES", "SKATE", "SKEIN", "SKIED", "SKIER", "SKIES", "SKILL", "SKIMP", "SKINS", "SKIPS", "SKIRT", "SKULK", "SKULL", "SKUNK", "SLABS", "SLACK", "SLAIN", "SLAMS", "SLANG", "SLANT", "SLAPS", "SLASH", "SLATE",
+ "SLAVE", "SLEDS", "SLEEK", "SLEEP", "SLEET", "SLEPT", "SLICE", "SLICK", "SLIDE", "SLIME", "SLIMY", "SLING", "SLINK", "SLIPS", "SLITS", "SLOOP", "SLOPE", "SLOSH", "SLOTH", "SLOTS", "SLOWS", "SLUMP", "SLUNG", "SLUNK", "SLURP", "SLURS", "SLUSH", "SLYLY", "SMACK", "SMALL", "SMART", "SMASH", "SMEAR", "SMELL", "SMELT", "SMILE", "SMIRK", "SMITE", "SMITH", "SMOCK", "SMOKE", "SMOKY", "SMOTE", "SNACK", "SNAIL", "SNAKE", "SNAKY", "SNAPS", "SNARE", "SNARL", "SNEAK", "SNEER", "SNIDE", "SNIFF", "SNIPE", "SNOBS", "SNOOP", "SNORE", "SNORT", "SNOUT", "SNOWS", "SNOWY", "SNUCK", "SNUFF", "SOAKS", "SOAPS", "SOAPY", "SOARS", "SOBER", "SOCKS", "SODAS", "SOFAS", "SOGGY", "SOILS", "SOLAR", "SOLID", "SOLOS", "SOLVE", "SONAR", "SONGS", "SONIC", "SOOTH", "SOOTY", "SORRY", "SORTS", "SOULS", "SOUND", "SOUPS", "SOUPY", "SOURS", "SOUTH", "SOWED", "SOWER", "SPACE", "SPADE", "SPANK", "SPANS", "SPARE", "SPARK", "SPARS", "SPASM", "SPAWN", "SPEAK", "SPEAR", "SPECK", "SPEED", "SPELL", "SPELT", "SPEND", "SPENT", "SPERM", "SPICE", "SPICY", "SPIED", "SPIEL", "SPIES", "SPIKE", "SPIKY", "SPILL", "SPILT", "SPINE", "SPINS", "SPINY", "SPIRE", "SPITE", "SPITS", "SPLAT", "SPLIT", "SPOIL", "SPOKE", "SPOOF", "SPOOK", "SPOOL", "SPOON", "SPORE", "SPORT", "SPOTS", "SPOUT", "SPRAY", "SPREE", "SPRIG", "SPUNK", "SPURN", "SPURS", "SQUAD", "SQUAT", "SQUIB", "STACK", "STAFF", "STAGE", "STAID", "STAIN", "STAIR", "STAKE", "STALE", "STALK", "STALL", "STAMP", "STAND", "STANK", "STARE", "STARK", "STARS", "START", "STASH", "STATE", "STATS", "STAVE", "STAYS", "STEAD", "STEAK", "STEAL", "STEAM", "STEED", "STEEL", "STEEP", "STEER", "STEMS", "STEPS", "STERN", "STEWS", "STICK", "STIFF", "STILL", "STILT", "STING", "STINK", "STINT", "STOCK", "STOIC", "STOKE", "STOLE", "STOMP", "STONE", "STONY", "STOOD", "STOOL", "STOOP", "STOPS", "STORE", "STORK", "STORM", "STORY", "STOUT", "STOVE", "STRAP", "STRAW", "STRAY", "STRIP", "STRUT", "STUCK", "STUDS", "STUDY", "STUFF", "STUMP", "STUNG", "STUNK", "STUNS", "STUNT", "STYLE", "SUAVE", "SUCKS", "SUGAR", "SUING", "SUITE", "SUITS", "SULKS", "SULKY", "SULLY", "SUMAC", "SUNNY", "SUPER", "SURER", "SURGE", "SURLY", "SUSHI", "SWABS", "SWAMI", "SWAMP", "SWANS", "SWAPS", "SWARM", "SWASH", "SWATH", "SWEAR", "SWEAT", "SWEEP", "SWEET", "SWELL", "SWEPT", "SWIFT", "SWILL", "SWIMS", "SWINE", "SWING", "SWIRL", "SWISH", "SWOON", "SWOOP", "SWORD", "SWORE", "SWORN", "SWUNG", "SYNOD", "SYRUP", "TABBY", "TABLE", "TABOO", "TACIT", "TACKS", "TACKY", "TACOS", "TAFFY", "TAILS", "TAINT", "TAKEN", "TAKER", "TAKES", "TALES", "TALKS", "TALLY", "TALON", "TAMED", "TAMER", "TAMES", "TANGO", "TANGY", "TANKS", "TAPED", "TAPER", "TAPES", "TARDY", "TAROT", "TARPS", "TASKS", "TASTE", "TASTY", "TATTY", "TAUNT", "TAWNY", "TAXED", "TAXES", "TEACH", "TEAMS", "TEARS", "TEARY", "TEASE", "TEDDY", "TEENS", "TEENY", "TEETH", "TELLS", "TEMPO", "TEMPS", "TENANT", "TENDS", "TENET", "TENOR", "TENSE", "TENTH", "TENTS", "TEPEE", "TEPID", "TERMS", "TERRA", "TERSE", "TESTS", "TESTY", "TEXTS", "THANK", "THEFT", "THEIR", "THEME", "THERE", "THESE", "THETA", "THICK", "THIEF", "THIGH", "THING", "THINK", "THIRD", "THONG", "THORN", "THOSE", "THREE", "THREW", "THROB", "THROW", "THRUM", "THUMB", "THUMP", "THYME", "TIARA", "TIBIA", "TICKS", "TIDAL", "TIDES", "TIERS", "TIGER", "TIGHT", "TILDE", "TILED", "TILES", "TILLS", "TILTS", "TIMED", "TIMER", "TIMES", "TIMID", "TINGE", "TINNY", "TINTS", "TIPSY", "TIRED", "TIRES", "TITAN", "TITHE", "TITLE", "TOAST", "TODAY", "TODDY", "TOFFS", "TOKEN", "TOLLS", "TOMBS", "TONAL", "TONED", "TONER", "TONES", "TONGS", "TONIC", "TOOLS", "TOOTH", "TOPAZ", "TOPIC", "TORCH", "TORSO", "TORUS", "TOTAL", "TOTEM", "TOUCH", "TOUGH", "TOURS", "TOWED", "TOWEL", "TOWER", "TOWNS", "TOXIC", "TOXIN", "TRACE", "TRACK", "TRACT", "TRADE", "TRAIL", "TRAIN", "TRAIT", "TRAMP", "TRAPS", "TRASH", "TRAWL", "TRAYS", "TREAD", "TREAT", "TREES", "TREND", "TRIAD", "TRIAL", "TRIBE", "TRICE", "TRICK", "TRIED", "TRIER", "TRIES", "TRILL", "TRIMS", "TRIPE", "TRIPS", "TRITE", "TROLL", "TROOP", "TROPE", "TROTS", "TROUT", "TROVE", "TRUCE", "TRUCK", "TRUER", "TRULY", "TRUMP", "TRUNK", "TRUSS", "TRUST", "TRUTH", "TRYST", "TUBAL", "TUBER", "TUBES", "TUCKS", "TULIP", "TULLE", "TUMOR", "TUNED", "TUNER", "TUNES", "TUNIC", "TURBO", "TURNS", "TUTOR", "TWANG",
+  "TWEAK", "TWEED", "TWEET", "TWICE", "TWIGS", "TWINE", "TWINS", "TWIRL", "TWIST", "TWIXT", "TYING", "UDDER", "ULCER", "ULTRA", "UMBRA", "UNCLE", "UNCUT", "UNDER", "UNDID", "UNDUE", "UNFED", "UNFIT", "UNIFY", "UNION", "UNITE", "UNITS", "UNITY", "UNLIT", "UNMET", "UNSET", "UNTIE", "UNTIL", "UNWED", "UNZIP", "UPPER", "UPSET", "URBAN", "URGED", "URGES", "URINE", "USAGE", "USERS", "USHER", "USING", "USUAL", "USURP", "UTILE", "UTTER", "VAGUE", "VALET", "VALID", "VALOR", "VALUE", "VALVE", "VAPID", "VAPOR", "VAULT", "VAUNT", "VEGAN", "VEILS", "VEINS", "VENOM", "VENTS", "VENUE", "VERBS", "VERGE", "VERSE", "VERSO", "VERVE", "VESTS", "VEXED", "VEXES", "VICAR", "VIDEO", "VIEWS", "VIGIL", "VIGOR", "VILLA", "VINES", "VINYL", "VIOLA", "VIPER", "VIRAL", "VIRUS", "VISIT", "VISOR", "VISTA", "VITAL", "VIVID", "VIXEN", "VOCAL", "VODKA", "VOGUE", "VOICE", "VOIDS", "VOILA", "VOLTS", "VOMIT", "VOTED", "VOTER", "VOTES", "VOUCH", "VOWED", "VOWEL", "VYING", "WACKY", "WADED", "WADER", "WADES", "WAFER", "WAGED", "WAGER", "WAGES", "WAGON", "WAIST", "WAITS", "WAIVE", "WAKED", "WAKEN", "WAKES", "WALKS", "WALLS", "WALTZ", "WANDS", "WANED", "WANES", "WANTS", "WARDS", "WARES", "WARMS", "WARNS", "WARPS", "WARTS", "WARTY", "WASTE", "WATCH", "WATER", "WATTS", "WAVED", "WAVER", "WAVES", "WAXED", "WAXEN", "WAXES", "WEARY", "WEAVE", "WEDGE", "WEEDS", "WEEDY", "WEEKS", "WEEPS", "WEIGH", "WEIRD", "WELCH", "WELLS", "WELSH", "WENCH", "WHACK", "WHALE", "WHARF", "WHEAT", "WHEEL", "WHELP", "WHERE", "WHICH", "WHIFF", "WHILE", "WHIMS", "WHINE", "WHINY", "WHIPS", "WHIRL", "WHISK", "WHITE", "WHOLE", "WHOOP", "WHOSE", "WIDEN", "WIDER", "WIDOW", "WIDTH", "WIELD", "WIGHT", "WILLS", "WILLY", "WIMPY", "WINCE", "WINCH", "WINDS", "WINDY", "WINED", "WINES", "WINGS", "WINKS", "WIPED", "WIPER", "WIPES", "WIRED", "WIRES", "WISER", "WISPS", "WISPY", "WITCH", "WITTY", "WOKEN", "WOMAN", "WOMEN", "WOODS", "WOODY", "WOOED", "WOOER", "WORDS", "WORDY", "WORKS", "WORLD", "WORMS", "WORMY", "WORRY", "WORSE", "WORST", "WORTH", "WOULD", "WOUND", "WOVEN", "WRACK", "WRAPS", "WRATH", "WREAK", "WRECK", "WREST", "WRING", "WRIST", "WRITE", "WRITS", "WRONG"
+].filter(w => w.length === 5);
+
+const KB_LAYOUT = [
+    ["Q","W","E","R","T","Y","U","I","O","P"],
+    ["A","S","D","F","G","H","J","K","L"],
+    ["ENTER","Z","X","C","V","B","N","M","⌫"]
+];
+
+let targetWord = "";
+let currentRow = 0;
+let currentCol = 0;
+let grid = [];
+let gameOver = false;
+let isRevealing = false;
+
+// Load Stats
+let stats = JSON.parse(localStorage.getItem('tbg_wordle_stats')) || { played: 0, wins: 0, streak: 0 };
+
+function updateStatsUI() {
+    document.getElementById('stat-played').textContent = stats.played;
+    document.getElementById('stat-winpct').textContent = stats.played ? Math.round((stats.wins / stats.played) * 100) : 0;
+    document.getElementById('stat-streak').textContent = stats.streak;
+}
+
+function showToast(msg, duration = 1800) {
+    const toast = document.getElementById('toast');
+    toast.innerHTML = `<div class="toast-msg">${msg}</div>`;
+    if (duration > 0) {
+        setTimeout(() => {
+            if (toast.textContent === msg) toast.innerHTML = '';
+        }, duration);
+    }
+}
+
+function initGame() {
+    targetWord = WORDS[Math.floor(Math.random() * WORDS.length)];
+    currentRow = 0;
+    currentCol = 0;
+    gameOver = false;
+    isRevealing = false;
+    grid = Array.from({ length: 6 }, () => Array(5).fill(""));
+    document.getElementById('toast').innerHTML = '';
+
+    // Build Board
+    const board = document.getElementById('board');
+    board.innerHTML = '';
+    for (let r = 0; r < 6; r++) {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'row';
+        rowEl.id = `row-${r}`;
+        for (let c = 0; c < 5; c++) {
+            const tile = document.createElement('div');
+            tile.className = 'tile';
+            tile.id = `tile-${r}-${c}`;
+            rowEl.appendChild(tile);
+        }
+        board.appendChild(rowEl);
+    }
+
+    // Build Keyboard
+    const kb = document.getElementById('keyboard');
+    kb.innerHTML = '';
+    KB_LAYOUT.forEach(rowKeys => {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'kb-row';
+        rowKeys.forEach(k => {
+            const btn = document.createElement('button');
+            btn.className = 'key' + (k.length > 1 ? ' wide' : '');
+            btn.textContent = k;
+            btn.id = `key-${k}`;
+            btn.addEventListener('click', () => handleInput(k));
+            rowEl.appendChild(btn);
+        });
+        kb.appendChild(rowEl);
+    });
+
+    updateStatsUI();
+}
+
+function handleInput(key) {
+    if (gameOver || isRevealing) return;
+
+    if (key === '⌫' || key === 'BACKSPACE') {
+        if (currentCol > 0) {
+            currentCol--;
+            grid[currentRow][currentCol] = "";
+            const tile = document.getElementById(`tile-${currentRow}-${currentCol}`);
+            tile.textContent = "";
+            tile.classList.remove('filled');
+        }
+    } else if (key === 'ENTER') {
+        submitGuess();
+    } else if (/^[A-Z]$/.test(key)) {
+        if (currentCol < 5) {
+            grid[currentRow][currentCol] = key;
+            const tile = document.getElementById(`tile-${currentRow}-${currentCol}`);
+            tile.textContent = key;
+            tile.classList.add('filled');
+            currentCol++;
+        }
+    }
+}
+
+function submitGuess() {
+    if (currentCol < 5) {
+        const rowEl = document.getElementById(`row-${currentRow}`);
+        rowEl.classList.remove('shake');
+        void rowEl.offsetWidth; // trigger reflow
+        rowEl.classList.add('shake');
+        showToast("NOT ENOUGH LETTERS");
+        return;
+    }
+
+    const guess = grid[currentRow].join("");
+    const result = evaluateGuess(guess, targetWord);
+    isRevealing = true;
+
+    result.forEach((status, idx) => {
+        const tile = document.getElementById(`tile-${currentRow}-${idx}`);
+        const letter = guess[idx];
+
+        setTimeout(() => {
+            tile.classList.add('flip');
+            setTimeout(() => {
+                tile.classList.add(status);
+                updateKeyboardKey(letter, status);
+            }, 220);
+        }, idx * 240);
+    });
+
+    setTimeout(() => {
+        isRevealing = false;
+        if (guess === targetWord) {
+            gameOver = true;
+            stats.played++;
+            stats.wins++;
+            stats.streak++;
+            localStorage.setItem('tbg_wordle_stats', JSON.stringify(stats));
+            updateStatsUI();
+            const praises = ["GENIUS!", "MAGNIFICENT!", "IMPRESSIVE!", "SPLENDID!", "GREAT!", "PHEW!"];
+            showToast(praises[currentRow], 0);
+        } else if (currentRow === 5) {
+            gameOver = true;
+            stats.played++;
+            stats.streak = 0;
+            localStorage.setItem('tbg_wordle_stats', JSON.stringify(stats));
+            updateStatsUI();
+            showToast(`WORD WAS: ${targetWord}`, 0);
+        } else {
+            currentRow++;
+            currentCol = 0;
+        }
+    }, 5 * 240 + 260);
+}
+
+// Accurate duplicate-letter evaluation (same rules as official Wordle)
+function evaluateGuess(guess, target) {
+    const res = Array(5).fill('absent');
+    const targetChars = target.split('');
+    const guessChars = guess.split('');
+
+    // Pass 1: Greens
+    for (let i = 0; i < 5; i++) {
+        if (guessChars[i] === targetChars[i]) {
+            res[i] = 'correct';
+            targetChars[i] = null;
+            guessChars[i] = null;
+        }
+    }
+
+    // Pass 2: Yellows
+    for (let i = 0; i < 5; i++) {
+        if (guessChars[i] !== null) {
+            const foundIdx = targetChars.indexOf(guessChars[i]);
+            if (foundIdx !== -1) {
+                res[i] = 'present';
+                targetChars[foundIdx] = null;
+            }
+        }
+    }
+    return res;
+}
+
+function updateKeyboardKey(letter, status) {
+    const btn = document.getElementById(`key-${letter}`);
+    if (!btn) return;
+    if (status === 'correct') {
+        btn.classList.remove('present', 'absent');
+        btn.classList.add('correct');
+    } else if (status === 'present' && !btn.classList.contains('correct')) {
+        btn.classList.remove('absent');
+        btn.classList.add('present');
+    } else if (status === 'absent' && !btn.classList.contains('correct') && !btn.classList.contains('present')) {
+        btn.classList.add('absent');
+    }
+}
+
+window.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const key = e.key.toUpperCase();
+    if (key === 'ENTER' || key === 'BACKSPACE' || /^[A-Z]$/.test(key)) {
+        handleInput(key);
+    }
+});
+
+document.getElementById('new-word-btn').addEventListener('click', () => {
+    document.getElementById('new-word-btn').blur();
+    initGame();
+});
+
+initGame();
+</script>
+</body>
+</html>
