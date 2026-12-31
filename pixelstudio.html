@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PIXEL ART STUDIO | THE BEST GAMES</title>
+    <link rel="preconnect" href="https://googleapis.com">
+    <link rel="preconnect" href="https://gstatic.com" crossorigin>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+        body {
+            background-color: #030105; color: #ffffff;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            display: flex; flex-direction: column; align-items: center;
+            min-height: 100vh; padding: 14px;
+        }
+        .top-bar {
+            width: 100%; max-width: 960px; display: flex; flex-wrap: wrap;
+            justify-content: space-between; align-items: center; gap: 10px;
+            padding-bottom: 12px; border-bottom: 1px solid rgba(176, 38, 255, 0.35);
+            margin-bottom: 16px;
+        }
+        .btn {
+            text-decoration: none; color: #e0aaff; font-family: 'Orbitron', sans-serif;
+            font-size: 0.74rem; font-weight: 700; padding: 8px 13px;
+            border-radius: 8px; border: 1px solid rgba(176, 38, 255, 0.55);
+            background: rgba(18, 7, 29, 0.9); cursor: pointer; transition: 0.2s;
+        }
+        .btn:hover, .btn.active {
+            color: #fff; border-color: #fff;
+            background: linear-gradient(90deg, #6a0dad, #b026ff);
+            box-shadow: 0 0 16px rgba(176, 38, 255, 0.65);
+        }
+        select {
+            background: #12071d; color: #fff; border: 1px solid #b026ff;
+            padding: 7px 10px; border-radius: 8px; font-family: 'Orbitron', sans-serif;
+            font-size: 0.74rem; outline: none; cursor: pointer;
+        }
+        .studio-layout {
+            display: flex; flex-wrap: wrap; gap: 18px;
+            align-items: flex-start; justify-content: center;
+            width: 100%; max-width: 960px;
+        }
+        .toolbox {
+            display: flex; flex-direction: column; gap: 8px;
+            background: rgba(16, 6, 28, 0.9); border: 1px solid rgba(176, 38, 255, 0.45);
+            padding: 14px; border-radius: 14px; width: 225px;
+            box-shadow: 0 0 25px rgba(176, 38, 255, 0.2);
+        }
+        .section-label {
+            font-family: 'Orbitron', sans-serif; font-size: 0.7rem;
+            color: #cfa8ff; letter-spacing: 1px; margin-top: 4px;
+        }
+        .tool-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+        }
+        .color-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+        }
+        .swatch {
+            width: 42px; height: 34px; border-radius: 7px;
+            border: 2px solid rgba(255, 255, 255, 0.15); cursor: pointer;
+            transition: transform 0.12s ease;
+        }
+        .swatch.selected {
+            border-color: #ffffff; transform: scale(1.1);
+            box-shadow: 0 0 12px #ffffff;
+        }
+        .custom-color-row {
+            display: flex; align-items: center; gap: 8px; margin-top: 4px;
+        }
+        input[type="color"] {
+            width: 44px; height: 34px; border: 1px solid #b026ff;
+            border-radius: 6px; background: none; cursor: pointer;
+        }
+        .canvas-card {
+            background: rgba(16, 6, 28, 0.92); border: 2px solid #b026ff;
+            border-radius: 16px; padding: 18px;
+            box-shadow: 0 0 38px rgba(176, 38, 255, 0.45);
+            display: flex; flex-direction: column; align-items: center;
+        }
+        canvas {
+            border: 2px solid rgba(224, 170, 255, 0.4);
+            background-color: #0b0412;
+            cursor: crosshair; image-rendering: pixelated;
+            max-width: 88vw; max-height: 88vw;
+        }
+        .hint-bar {
+            margin-top: 10px; font-size: 0.78rem; color: #cfa8ff; text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">
+        <a href="index.html" class="btn">← BACK TO HUB</a>
+        <div style="font-family:'Orbitron'; font-weight:900; font-size:1.1rem; letter-spacing:2px; text-shadow:0 0 14px #b026ff;">
+            🎨 NEON PIXEL STUDIO
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+            <select id="grid-size">
+                <option value="16">16 × 16 Grid</option>
+                <option value="32" selected>32 × 32 Grid</option>
+                <option value="64">64 × 64 Grid</option>
+            </select>
+            <button class="btn" id="download-btn" style="border-color:#00ff66; color:#00ff66;">EXPORT PNG</button>
+        </div>
+    </div>
+
+    <div class="studio-layout">
+        <div class="toolbox">
+            <div class="section-label">BRUSHES & SHAPES</div>
+            <div class="tool-grid">
+                <button class="btn active" data-tool="pencil">✎ PENCIL</button>
+                <button class="btn" data-tool="eraser">⌫ ERASER</button>
+                <button class="btn" data-tool="bucket">🪣 FILL</button>
+                <button class="btn" data-tool="picker">💉 PICK</button>
+                <button class="btn" data-tool="line">╱ LINE</button>
+                <button class="btn" data-tool="rect">□ BOX</button>
+            </div>
+
+            <div class="section-label">OPTIONS</div>
+            <div class="tool-grid">
+                <button class="btn" id="mirror-btn">MIRROR: OFF</button>
+                <button class="btn active" id="gridlines-btn">GRID: ON</button>
+            </div>
+
+            <div class="section-label">PALETTE</div>
+            <div class="color-grid" id="palette"></div>
+            <div class="custom-color-row">
+                <input type="color" id="custom-color" value="#b026ff">
+                <span style="font-size:0.75rem; color:#cfa8ff;">Custom Color</span>
+            </div>
+
+            <div class="section-label">HISTORY & CANVAS</div>
+            <div class="tool-grid">
+                <button class="btn" id="undo-btn">↩ UNDO</button>
+                <button class="btn" id="redo-btn">↪ REDO</button>
+            </div>
+            <button class="btn" id="clear-btn" style="border-color:#ff2a55; color:#ff2a55;">CLEAR CANVAS</button>
+        </div>
+
+        <div class="canvas-card">
+            <canvas id="pixelCanvas" width="512" height="512"></canvas>
+            <div class="hint-bar">
+                Left-Click &amp; Drag to Draw &nbsp;•&nbsp; Right-Click to Erase &nbsp;•&nbsp; <b>Ctrl+Z</b> Undo
+            </div>
+        </div>
+    </div>
+
+<script>
+const canvas = document.getElementById('pixelCanvas');
+const ctx = canvas.getContext('2d');
+const gridSizeSelect = document.getElementById('grid-size');
+const paletteEl = document.getElementById('palette');
+const customColorInput = document.getElementById('custom-color');
+
+let gridSize = 32;
+let tool = 'pencil';
+let mirror = false;
+let showGrid = true;
+let activeColor = '#b026ff';
+
+let grid = [];
+let undoStack = [];
+let redoStack = [];
+
+let isDrawing = false;
+let startCell = null;
+let hoverCell = null;
+
+const PALETTE = [
+    '#ffffff', '#cbd5e1', '#64748b', '#030105',
+    '#b026ff', '#e0aaff', '#ff2a85', '#ff2a55',
+    '#00e5ff', '#0066ff', '#00ff66', '#16a34a',
+    '#ffd700', '#ff6b00', '#8d4918', '#f4a261'
+];
+
+function cloneGrid(g) {
+    return g.map(row => [...row]);
+}
+
+function saveUndo() {
+    undoStack.push(cloneGrid(grid));
+    if (undoStack.length > 40) undoStack.shift();
+    redoStack = [];
+}
+
+function undo() {
+    if (undoStack.length === 0) return;
+    redoStack.push(cloneGrid(grid));
+    grid = undoStack.pop();
+    draw();
+}
+
+function redo() {
+    if (redoStack.length === 0) return;
+    undoStack.push(cloneGrid(grid));
+    grid = redoStack.pop();
+    draw();
+}
+
+function initGrid() {
+    grid = Array.from({ length: gridSize }, () => Array(gridSize).fill(null));
+    undoStack = [];
+    redoStack = [];
+    draw();
+}
+
+function buildPalette() {
+    paletteEl.innerHTML = '';
+    PALETTE.forEach(c => {
+        const sw = document.createElement('div');
+        sw.className = 'swatch' + (c.toLowerCase() === activeColor.toLowerCase() ? ' selected' : '');
+        sw.style.backgroundColor = c;
+        sw.onclick = () => {
+            activeColor = c;
+            customColorInput.value = c;
+            buildPalette();
+        };
+        paletteEl.appendChild(sw);
+    });
+}
+
+customColorInput.oninput = (e) => {
+    activeColor = e.target.value;
+    document.querySelectorAll('.swatch').forEach(s => s.classList.remove('selected'));
+};
+
+function getCellFromEvent(e) {
+    const rect = canvas.getBoundingClientRect();
+    const c = Math.floor(((e.clientX - rect.left) / rect.width) * gridSize);
+    const r = Math.floor(((e.clientY - rect.top) / rect.height) * gridSize);
+    if (r < 0 || r >= gridSize || c < 0 || c >= gridSize) return null;
+    return { r, c };
+}
+
+function setPixel(r, c, color) {
+    if (r < 0 || r >= gridSize || c < 0 || c >= gridSize) return;
+    grid[r][c] = color;
+    if (mirror) {
+        grid[r][gridSize - 1 - c] = color;
+    }
+}
+
+function floodFill(sr, sc, targetColor, fillColor) {
+    if (targetColor === fillColor) return;
+    const stack = [[sr, sc]];
+    const seen = new Set();
+    while (stack.length > 0) {
+        const [r, c] = stack.pop();
+        const key = `${r},${c}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        if (grid[r][c] !== targetColor) continue;
+        grid[r][c] = fillColor;
+        if (r > 0) stack.push([r - 1, c]);
+        if (r < gridSize - 1) stack.push([r + 1, c]);
+        if (c > 0) stack.push([r, c - 1]);
+        if (c < gridSize - 1) stack.push([r, c + 1]);
+    }
+}
+
+function getLineCells(r0, c0, r1, c1) {
+    const cells = [];
+    let dr = Math.abs(r1 - r0), dc = Math.abs(c1 - c0);
+    let sr = r0 < r1 ? 1 : -1, sc = c0 < c1 ? 1 : -1;
+    let err = dc - dr;
+    while (true) {
+        cells.push({ r: r0, c: c0 });
+        if (r0 === r1 && c0 === c1) break;
+        const e2 = 2 * err;
+        if (e2 > -dr) { err -= dr; c0 += sc; }
+        if (e2 < dc) { err += dc; r0 += sr; }
+    }
+    return cells;
+}
+
+function getRectCells(r0, c0, r1, c1) {
+    const cells = [];
+    const minR = Math.min(r0, r1), maxR = Math.max(r0, r1);
+    const minC = Math.min(c0, c1), maxC = Math.max(c0, c1);
+    for (let r = minR; r <= maxR; r++) {
+        for (let c = minC; c <= maxC; c++) {
+            if (r === minR || r === maxR || c === minC || c === maxC) {
+                cells.push({ r, c });
+            }
+        }
+    }
+    return cells;
+}
+
+function draw() {
+    const sz = canvas.width / gridSize;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Subtle checkerboard transparency pattern
+    for (let r = 0; r < gridSize; r++) {
+        for (let c = 0; c < gridSize; c++) {
+            ctx.fillStyle = (r + c) % 2 === 0 ? '#0d0617' : '#140924';
+            ctx.fillRect(c * sz, r * sz, sz, sz);
+            if (grid[r][c]) {
+                ctx.fillStyle = grid[r][c];
+                ctx.fillRect(c * sz, r * sz, sz + 0.3, sz + 0.3);
+            }
+        }
+    }
+
+    // Live Preview for Line & Box Tools
+    if (isDrawing && startCell && hoverCell && (tool === 'line' || tool === 'rect')) {
+        const preview = tool === 'line'
+            ? getLineCells(startCell.r, startCell.c, hoverCell.r, hoverCell.c)
+            : getRectCells(startCell.r, startCell.c, hoverCell.r, hoverCell.c);
+        ctx.fillStyle = activeColor;
+        ctx.globalAlpha = 0.7;
+        preview.forEach(({ r, c }) => {
+            ctx.fillRect(c * sz, r * sz, sz, sz);
+            if (mirror) ctx.fillRect((gridSize - 1 - c) * sz, r * sz, sz, sz);
+        });
+        ctx.globalAlpha = 1;
+    }
+
+    // Mirror Axis Line
+    if (mirror) {
+        ctx.strokeStyle = 'rgba(0, 229, 255, 0.65)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(canvas.width / 2, 0);
+        ctx.lineTo(canvas.width / 2, canvas.height);
+        ctx.stroke();
+    }
+
+    // Gridlines
+    if (showGrid) {
+        ctx.strokeStyle = 'rgba(176, 38, 255, 0.18)';
+        ctx.lineWidth = 1;
+        for (let i = 0; i <= gridSize; i++) {
+            ctx.beginPath(); ctx.moveTo(i * sz, 0); ctx.lineTo(i * sz, canvas.height); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, i * sz); ctx.lineTo(canvas.width, i * sz); ctx.stroke();
+        }
+    }
+}
+
+// Mouse & Touch Events
+canvas.addEventListener('pointerdown', (e) => {
+    const cell = getCellFromEvent(e);
+    if (!cell) return;
+    const isRightClick = e.button === 2;
+
+    if (tool === 'picker') {
+        if (grid[cell.r][cell.c]) {
+            activeColor = grid[cell.r][cell.c];
+            customColorInput.value = activeColor;
+            buildPalette();
+        }
+        setActiveTool('pencil');
+        return;
+    }
+
+    saveUndo();
+    isDrawing = true;
+    startCell = cell;
+    hoverCell = cell;
+
+    if (tool === 'bucket') {
+        floodFill(cell.r, cell.c, grid[cell.r][cell.c], isRightClick ? null : activeColor);
+        isDrawing = false;
+        draw();
+    } else if (tool === 'pencil' || tool === 'eraser') {
+        setPixel(cell.r, cell.c, (isRightClick || tool === 'eraser') ? null : activeColor);
+        draw();
+    }
+});
+
+canvas.addEventListener('pointermove', (e) => {
+    const cell = getCellFromEvent(e);
+    if (!cell || !isDrawing) return;
+    hoverCell = cell;
+    const isRightClick = e.buttons === 2;
+
+    if (tool === 'pencil' || tool === 'eraser') {
+        setPixel(cell.r, cell.c, (isRightClick || tool === 'eraser') ? null : activeColor);
+    }
+    draw();
+});
+
+window.addEventListener('pointerup', () => {
+    if (isDrawing && startCell && hoverCell && (tool === 'line' || tool === 'rect')) {
+        const cells = tool === 'line'
+            ? getLineCells(startCell.r, startCell.c, hoverCell.r, hoverCell.c)
+            : getRectCells(startCell.r, startCell.c, hoverCell.r, hoverCell.c);
+        cells.forEach(({ r, c }) => setPixel(r, c, activeColor));
+    }
+    isDrawing = false;
+    startCell = null;
+    draw();
+});
+
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+function setActiveTool(t) {
+    tool = t;
+    document.querySelectorAll('[data-tool]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tool === t);
+    });
+}
+
+document.querySelectorAll('[data-tool]').forEach(btn => {
+    btn.onclick = () => setActiveTool(btn.dataset.tool);
+});
+
+document.getElementById('mirror-btn').onclick = function() {
+    mirror = !mirror;
+    this.textContent = `MIRROR: ${mirror ? 'ON' : 'OFF'}`;
+    this.classList.toggle('active', mirror);
+    draw();
+};
+
+document.getElementById('gridlines-btn').onclick = function() {
+    showGrid = !showGrid;
+    this.textContent = `GRID: ${showGrid ? 'ON' : 'OFF'}`;
+    this.classList.toggle('active', showGrid);
+    draw();
+};
+
+document.getElementById('undo-btn').onclick = undo;
+document.getElementById('redo-btn').onclick = redo;
+document.getElementById('clear-btn').onclick = () => { saveUndo(); initGrid(); };
+
+gridSizeSelect.onchange = (e) => {
+    gridSize = parseInt(e.target.value);
+    initGrid();
+};
+
+window.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+    }
+});
+
+// Export High-Res Crisp PNG (512x512)
+document.getElementById('download-btn').onclick = () => {
+    const out = document.createElement('canvas');
+    out.width = 512;
+    out.height = 512;
+    const oCtx = out.getContext('2d');
+    const pxSize = 512 / gridSize;
+    for (let r = 0; r < gridSize; r++) {
+        for (let c = 0; c < gridSize; c++) {
+            if (grid[r][c]) {
+                oCtx.fillStyle = grid[r][c];
+                oCtx.fillRect(c * pxSize, r * pxSize, pxSize, pxSize);
+            }
+        }
+    }
+    const a = document.createElement('a');
+    a.download = 'neon-pixel-art.png';
+    a.href = out.toDataURL('image/png');
+    a.click();
+};
+
+buildPalette();
+initGrid();
+</script>
+</body>
+</html>
