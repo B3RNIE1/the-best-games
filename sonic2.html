@@ -168,7 +168,7 @@ function tryActivateSuper() {
 
 function startZone(idx) {
     currentZoneIdx = idx; stagePicker.value = idx; checkpointX = 140; checkpointY = 300;
-    loadLevel(idx, false); gameState = 'INTRO'; introTimer = 90;
+    loadLevel(idx, false); gameState = 'INTRO'; introTimer = 80;
 }
 
 function loadLevel(idx, useCheckpoint) {
@@ -295,7 +295,6 @@ function loadLevel(idx, useCheckpoint) {
                 curX += 520;
             }
         } else {
-            // Metropolis
             if (step % 3 === 1) {
                 platforms.push({ x: curX, y: 430, w: 620, h: 200 });
                 zoneGimmicks.push({ type: 'conveyor', x: curX + 150, y: 426, w: 320, dir: step % 2 === 0 ? 1 : -1 });
@@ -320,76 +319,4 @@ function loadLevel(idx, useCheckpoint) {
 
 function spawnParticles(x, y, color, count) {
     for (let i = 0; i < count; i++) {
-        particles.push({ x, y, vx: (Math.random() - 0.5) * 9, vy: (Math.random() - 0.7) * 9, life: 24 + Math.random() * 14, color });
-    }
-}
-
-function hurtSonic() {
-    if (sonic.invuln > 0 || sonic.superSonic) return;
-    if (sonic
-Use code with caution.
-        .beginPath(); ctx.arc(0, -2, sonic.r, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#ffcc99"; ctx.beginPath(); ctx.arc(4, 2, 7, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(7, 0, 4, 0, Math.PI * 2); ctx.fill();
-        if (sonic.superSonic) {
-            ctx.fillStyle = "#ffd700"; ctx.beginPath(); ctx.moveTo(-6, -17); ctx.lineTo(-15, -28); ctx.lineTo(-2, -18); ctx.fill();
-        }
-    }
-    ctx.restore();
-    }
-
-    for (const pt of particles) { ctx.fillStyle = pt.color; ctx.fillRect(pt.x - 3, pt.y - 3, 6, 6); }
-    ctx.restore();
-
-    // HUD
-    ctx.fillStyle = "#fff"; ctx.font = "900 20px 'Orbitron', sans-serif";
-    ctx.fillText("SCORE  " + score, 26, 38);
-    ctx.fillText("RINGS  " + sonic.rings, 26, 66);
-    ctx.fillText("TIME   " + Math.floor(timerFrames / 60), 26, 94);
-    ctx.fillText("LIVES  " + lives, 26, 122);
-    ctx.fillText(z.name + " - " + z.act, 26, 150);
-
-    if (bannerTimer > 0) {
-        ctx.fillStyle = 'rgba(0,0,0,0.72)'; ctx.fillRect(canvas.width / 2 - 210, 80, 420, 52);
-        ctx.strokeStyle = '#b026ff'; ctx.lineWidth = 2; ctx.strokeRect(canvas.width / 2 - 210, 80, 420, 52);
-        ctx.fillStyle = '#ffd700'; ctx.font = '900 22px "Orbitron"'; ctx.textAlign = 'center';
-        ctx.fillText(bannerMsg, canvas.width / 2, 114);
-        ctx.textAlign = 'left';
-    }
-
-    if (gameState === 'INTRO') {
-        ctx.fillStyle = 'rgba(3,1,5,0.78)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = '#fff'; ctx.font = '900 34px "Orbitron"'; ctx.textAlign = 'center';
-        ctx.fillText(z.name + " - " + z.act, canvas.width / 2, canvas.height / 2 - 12);
-        ctx.fillStyle = '#e0aaff'; ctx.font = '700 16px "Orbitron"';
-        ctx.fillText("READY? GET SET...", canvas.width / 2, canvas.height / 2 + 28);
-        ctx.textAlign = 'left';
-    } else if (gameState === 'GAMEOVER') {
-        ctx.fillStyle = 'rgba(3,1,5,0.88)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = '#ff2a55'; ctx.font = '900 48px "Orbitron"'; ctx.textAlign = 'center';
-        ctx.fillText("GAME OVER", canvas.width / 2, canvas.height / 2 - 20);
-        ctx.fillStyle = '#fff'; ctx.font = '700 18px "Orbitron"';
-        ctx.fillText("PRESS SPACE OR ENTER TO TRY AGAIN", canvas.width / 2, canvas.height / 2 + 30);
-        ctx.textAlign = 'left';
-    } else if (gameState === 'VICTORY') {
-        ctx.fillStyle = 'rgba(3,1,5,0.85)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = '#ffd700'; ctx.font = '900 44px "Orbitron"'; ctx.textAlign = 'center';
-        ctx.fillText("ALL ZONES CLEARED!", canvas.width / 2, canvas.height / 2 - 25);
-        ctx.fillStyle = '#fff'; ctx.font = '700 20px "Orbitron"';
-        ctx.fillText("FINAL SCORE: " + score, canvas.width / 2, canvas.height / 2 + 22);
-        ctx.fillText("PRESS SPACE OR ENTER TO RESTART", canvas.width / 2, canvas.height / 2 + 62);
-        ctx.textAlign = 'left';
-    }
-}
-
-function loop() {
-    update();
-    draw();
-    requestAnimationFrame(loop);
-}
-
-startZone(0);
-loop();
-</script>
-</body>
-</html>
+        particles.push({ x, y, vx: (Math.random() - 0.5) * 9, vy: (Math.random() - 0.7) * 9, life: 24 + Math.random() *
