@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GEOMETRY DASH | THE BEST GAMES</title>
+    <link rel="preconnect" href="https://googleapis.com">
+    <link rel="preconnect" href="https://gstatic.com" crossorigin>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background-color: #030105;
+            color: #ffffff;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .top-bar {
+            width: 100%;
+            max-width: 980px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 14px;
+            margin-bottom: 8px;
+        }
+
+        .btn {
+            text-decoration: none;
+            color: #e0aaff;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.74rem;
+            font-weight: 700;
+            padding: 8px 13px;
+            border-radius: 8px;
+            border: 1px solid rgba(176, 38, 255, 0.55);
+            background: rgba(18, 7, 29, 0.88);
+            box-shadow: 0 0 12px rgba(176, 38, 255, 0.3);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn:hover {
+            color: #fff;
+            border-color: #fff;
+            box-shadow: 0 0 18px rgba(224, 170, 255, 0.85);
+        }
+
+        .btn.practice-on {
+            background: linear-gradient(90deg, #008f39, #00ff66);
+            color: #030105;
+            border-color: #ffffff;
+        }
+
+        .upload-btn {
+            border-color: #00e5ff;
+            color: #00e5ff;
+            box-shadow: 0 0 12px rgba(0, 229, 255, 0.3);
+        }
+
+        select {
+            background: #12071d;
+            color: #fff;
+            border: 1px solid #b026ff;
+            padding: 7px 10px;
+            border-radius: 8px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.74rem;
+            outline: none;
+            cursor: pointer;
+        }
+
+        #file-input { display: none; }
+
+        .game-frame {
+            position: relative;
+            border: 2px solid #b026ff;
+            border-radius: 14px;
+            box-shadow: 0 0 38px rgba(176, 38, 255, 0.5);
+            overflow: hidden;
+            background: #05010a;
+        }
+
+        canvas {
+            display: block;
+            width: 960px;
+            height: 500px;
+            max-width: 96vw;
+            max-height: 75vh;
+            cursor: pointer;
+        }
+
+        .controls-bar {
+            margin-top: 10px;
+            font-size: 0.82rem;
+            color: #c7b3d9;
+            text-align: center;
+        }
+
+        .key {
+            display: inline-block;
+            background: rgba(176, 38, 255, 0.25);
+            border: 1px solid rgba(224, 170, 255, 0.45);
+            padding: 2px 8px;
+            border-radius: 5px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.72rem;
+            color: #fff;
+            margin: 0 2px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">
+        <a href="index.html" class="btn">← HUB</a>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <select id="level-select">
+                <option value="0">1. Stereo Neon (Easy)</option>
+                <option value="1">2. Back On Track (Medium)</option>
+                <option value="2">3. Polargeist Overdrive (Hard)</option>
+                <option value="custom" id="custom-opt" disabled>★ Custom Song Level</option>
+            </select>
+            <label for="file-input" class="btn upload-btn">+ UPLOAD MP3 / WAV</label>
+            <input type="file" id="file-input" accept="audio/*">
+            <button class="btn" id="practice-btn">PRACTICE: OFF</button>
+            <button class="btn" id="color-btn">COLOR</button>
+        </div>
+    </div>
+
+    <div class="game-frame">
+        <canvas id="gd" width="960" height="500"></canvas>
+    </div>
+
+    <div class="controls-bar">
+        Hold <span class="key">SPACE</span> / <span class="key">↑</span> / <span class="key">CLICK</span> to Jump &amp; Fly Ship &nbsp;|&nbsp;
+        Tap mid-air on <span class="key" style="border-color:#ffd700; color:#ffd700;">YELLOW ORBS</span> &nbsp;|&nbsp;
+        <span class="key">R</span> Restart
+    </div>
+
+<script>
+const canvas = document.getElementById('gd');
+const ctx = canvas.getContext('2d');
+const levelSelect = document.getElementById('level-select');
+const fileInput = document.getElementById('file-input');
+const customOpt = document.getElementById('custom-opt');
+
+// --- WEB AUDIO ENGINE ---
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+let customBuffer = null;
+let customSource = null;
+let customLevelData = null;
+let beatStep = 0;
+let lastBeatTime = 0;
+
+function stopCustomAudio() {
+    if (customSource) {
+        try { customSource.stop(); } catch (_) {}
+        customSource = null;
+    }
+}
+
+function playCrashSFX() {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(160, now);
+    osc.frequency.exponentialRampToValueAtTime(32, now + 0.28);
+    gain.gain.setValueAtTime(0.16, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.3);
+}
+
+function playOrbSFX() {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.exponentialRampToValueAtTime(1040, now + 0.1);
+    gain.gain.setValueAtTime(0.1, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.11);
+}
+
+function playMusicPulse(lvlIdx) {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+    const scales = [
+        [130.81, 164.81, 196.00, 261.63, 196.00, 164.81, 146.83, 196.00],
+        [146.83, 174.61, 220.00, 293.66, 261.63, 220.00, 174.61, 196.00],
+        [164.81, 196.00, 246.94, 329.63, 293.66, 246.94, 220.00, 246.94]
+    ];
+    const scale = scales[lvlIdx] || scales[0];
+    const freq = scale[beatStep % scale.length];
+
+    if (beatStep % 2 === 0) {
+        const kick = audioCtx.createOscillator();
+        const kGain = audioCtx.createGain();
+        kick.type = 'sine';
+        kick.frequency.setValueAtTime(135, now);
+        kick.frequency.exponentialRampToValueAtTime(40, now + 0.11);
+        kGain.gain.setValueAtTime(0.12, now);
+        kGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        kick.connect(kGain); kGain.connect(audioCtx.destination);
+        kick.start(now); kick.stop(now + 0.12);
+    }
+
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(freq * (beatStep % 4 === 3 ? 2 : 1), now);
+    gain.gain.setValueAtTime(0.045, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.16);
+
+    beatStep++;
+}
+
+// --- BUILT-IN LEVELS ---
+const LEVELS = [
+    { name: "STEREO NEON", bpm: 128, speed: 7.4, bg1: "#140529", bg2: "#2e0854", accent: "#00e5ff", length: 9800 },
+    { name: "BACK ON TRACK", bpm: 142, speed: 8.3, bg1: "#071936", bg2: "#16073b", accent: "#b026ff", length: 11200 },
+    { name: "POLARGEIST OVERDRIVE", bpm: 158, speed: 9.3, bg1: "#290418", bg2: "#120326", accent: "#ff2a85", length: 12600 }
+];
+
+const CUBE_SKINS = [
+    { main: '#00ff66', sub: '#00e5ff' },
+    { main: '#b026ff', sub: '#ffd700' },
+    { main: '#00e5ff', sub: '#ff2a85' },
+    { main: '#ffd700', sub: '#ffffff' }
+];
+let skinIdx = 0;
+
+// --- CONSTANTS & GAME STATE ---
+const GROUND_Y = 415;
+const CEIL_Y = 55;
+const SIZE = 38;
+
+let currentLvl = 0; // 0, 1, 2, or 'custom'
+let state = 'TITLE'; // TITLE, ANALYZING, PLAYING, CRASHED, VICTORY
+let practiceMode = false;
+let attempt = 1;
+let bestProgress = { 0: 0, 1: 0, 2: 0, custom: 0 };
+let crashTimer = 0;
+let pulseScale = 1;
+
+const player = {
+    x: 210,
+    y: GROUND_Y - SIZE,
+    vy: 0,
+    rotation: 0,
+    grounded: true,
+    mode: 'CUBE',
+    gravityDir: 1,
+    trail: []
+};
+
+let obstacles = [];
+let checkpoints = [];
+let particles = [];
+let cameraX = 0;
+
+let holdingJump = false;
+let justPressedJump = false;
+
+function getActiveLevel() {
+    if (currentLvl === 'custom' && customLevelData) return customLevelData;
+    return LEVELS[parseInt(currentLvl) || 0];
+}
+
+// --- CUSTOM SONG UPLOAD & BEAT-SYNC LEVEL GENERATOR ---
+fileInput.addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    stopCustomAudio();
+    state = 'ANALYZING';
+
+    const songName = file.name.replace(/\.[^/.]+$/, "").toUpperCase();
+
+    try {
+        const arrayBuf = await file.arrayBuffer();
+        customBuffer = await audioCtx.decodeAudioData(arrayBuf);
+        customLevelData = generateBeatSyncedLevel(customBuffer, songName);
+
+        customOpt.disabled = false;
+        customOpt.textContent = `★ ${songName.slice(0, 22)}`;
+        currentLvl = 'custom';
+        levelSelect.value = 'custom';
+        bestProgress.custom = 0;
+        startLevel('custom', true);
+    } catch (err) {
+        alert("Could not read that audio file. Try another MP3 or WAV!");
+        state = 'TITLE';
+    }
+});
+
+function generateBeatSyncedLevel(buffer, title) {
+    const raw = buffer.getChannelData(0);
+    const sr = buffer.sampleRate;
+    const speedPerFrame = 8.1; // Pixels per 60fps frame
+    const pxPerSec = speedPerFrame * 60; // 486 px/sec
+
+    const winSize = Math.floor(sr * 0.05); // 50ms windows
+    const numWin = Math.floor(raw.length / winSize);
+    const energies = new Float32Array(numWin);
+
+    let globalSum = 0;
+    for (let w = 0; w < numWin; w++) {
+        let sq = 0;
+        const off = w * winSize;
+        for (let i = 0; i < winSize; i++) sq += raw[off + i] * raw[off + i];
+        energies[w] = Math.sqrt(sq / winSize);
+        globalSum += energies[w];
+    }
+    const avgSongEnergy = globalSum / Math.max(1, numWin);
+
+    const genObstacles = [];
+    const G = GROUND_Y;
+    const S = SIZE;
+
+    let lastObstacleTime = 1.6; // Give 1.6s runway at song start
+    let inShipSection = false;
+    let shipEndTime = 0;
+    let beatCounter = 0;
+
+    for (let w = 10; w < numWin - 15; w++) {
+        const t = w * 0.05;
+        if (t < 1.8 || t > buffer.duration - 2.0) continue;
+
+        // Calculate local energy around this timestamp
+        let localAvg = 0;
+        for (let k = w - 8; k <= w + 8; k++) localAvg += energies[k];
+        localAvg /= 17;
+
+        // Detect Beat Peak
+        const isPeak = energies[w] > localAvg * 1.28 &&
+                       energies[w] > 0.035 &&
+                       energies[w] >= energies[w - 1] &&
+                       energies[w] >= energies[w + 1];
+
+        if (!isPeak) continue;
+
+        // Exact world X where the player's front edge arrives at timestamp t!
+        const exactX = player.x + t * pxPerSec;
+
+        // Switch into SHIP MODE on high-energy chorus drops!
+        if (!inShipSection && localAvg > avgSongEnergy * 1.38 && t - lastObstacleTime > 0.7 && t < buffer.duration - 10) {
+            inShipSection = true;
+            shipEndTime = Math.min(buffer.duration - 3.5, t + 8.5);
+            genObstacles.push({ type: 'portal', x: exactX, y: CEIL_Y, w: 34, h: G - CEIL_Y, mode: 'SHIP', triggered: false });
+            lastObstacleTime = t + 0.65;
+            continue;
+        }
+
+        // Exit SHIP MODE back to CUBE
+        if (inShipSection && t >= shipEndTime) {
+            inShipSection = false;
+            genObstacles.push({ type: 'portal', x: exactX, y: CEIL_Y, w: 34, h: G - CEIL_Y, mode: 'CUBE', triggered: false });
+            lastObstacleTime = t + 0.75;
+            continue;
+        }
+
+        if (inShipSection) {
+            // Rhythm-synced Ship Tunnel Gates every ~0.85s
+            if (t - lastObstacleTime >= 0.85) {
+                const wave = Math.sin(t * 2.2) * 75;
+                genObstacles.push({ type: 'block', x: exactX, y: CEIL_Y, w: S * 1.4, h: 92 + wave });
+                genObstacles.push({ type: 'block', x: exactX, y: G - (102 - wave), w: S * 1.4, h: 102 - wave });
+                lastObstacleTime = t;
+            }
+        } else {
+            // CUBE MODE: Place rhythm-synced jumps spaced cleanly for landing & re-jumping!
+            const minGap = 0.64; // ~310px minimum spacing so every beat jump is fair
+            if (t - lastObstacleTime >= minGap) {
+                beatCounter++;
+                const mod = beatCounter % 5;
+
+                if (mod === 0) {
+                    // Yellow Jump Pad + Double Spike
+                    genObstacles.push({ type: 'pad', x: exactX - 18, y: G - 10, w: S, h: 10, triggered: false });
+                    genObstacles.push({ type: 'spike', x: exactX + 26, y: G - S, w: S, h: S });
+                    genObstacles.push({ type: 'spike', x: exactX + 26 + S, y: G - S, w: S, h: S });
+                    lastObstacleTime = t + 0.25;
+                } else if (mod === 2) {
+                    // Mid-Air Yellow Orb over Spike Pit
+                    genObstacles.push({ type: 'spike', x: exactX - S, y: G - S, w: S, h: S });
+                    genObstacles.push({ type: 'spike', x: exactX, y: G - S, w: S, h: S });
+                    genObstacles.push({ type: 'orb', x: exactX, y: G - S * 2.4, w: 32, h: 32, triggered: false });
+                    lastObstacleTime = t + 0.22;
+                } else if (mod === 4) {
+                    // Raised Neon Block Platform + Spike
+                    genObstacles.push({ type: 'block', x: exactX, y: G - S, w: S * 2, h: S });
+                    genObstacles.push({ type: 'spike', x: exactX + S * 2, y: G - S, w: S, h: S });
+                    lastObstacleTime = t + 0.2;
+                } else {
+                    // Classic Single or Double Spike right on the beat!
+                    genObstacles.push({ type: 'spike', x: exactX, y: G - S, w: S, h: S });
+                    if (energies[w] > avgSongEnergy * 1.55) {
+                        genObstacles.push({ type: 'spike', x: exactX + S, y: G - S, w: S, h: S });
+                    }
+                    lastObstacleTime = t;
+                }
+            }
+        }
+    }
+
+    return {
+        name: title,
+        bpm: 140,
+        speed: speedPerFrame,
+        bg1: "#18042e",
+        bg2: "#071a38",
+        accent: "#00e5ff",
+        length: Math.max(3000, buffer.duration * pxPerSec),
+        isCustom: true,
+        generatedObstacles: genObstacles
+    };
+}
+
+// --- CONTROLS ---
+function pressJump() {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    if (state === 'TITLE' || state === 'VICTORY') {
+        startLevel(currentLvl, true);
+        return;
+    }
+    if (!holdingJump) justPressedJump = true;
+    holdingJump = true;
+}
+
+function releaseJump() {
+    holdingJump = false;
+}
+
+window.addEventListener('keydown', (e) => {
+    if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) {
+        e.preventDefault();
+        pressJump();
+    } else if (e.code === 'KeyR') {
+        startLevel(currentLvl, true);
+    }
+});
+window.addEventListener('keyup', (e) => {
+    if (['Space', 'ArrowUp', 'KeyW'].includes(e.code)) releaseJump();
+});
+
+canvas.addEventListener('pointerdown', pressJump);
+window.addEventListener('pointerup', releaseJump);
+
+levelSelect.addEventListener('change', (e) => {
+    currentLvl = e.target.value === 'custom' ? 'custom' : parseInt(e.target.value);
+    levelSelect.blur();
+    startLevel(currentLvl, true);
+});
+
+document.getElementById('practice-btn').addEventListener('click', (e) => {
+    practiceMode = !practiceMode;
+    e.target.textContent = practiceMode ? 'PRACTICE: ON' : 'PRACTICE: OFF';
+    e.target.classList.toggle('practice-on', practiceMode);
+    e.target.blur();
+    startLevel(currentLvl, true);
+});
+
+document.getElementById('color-btn').addEventListener('click', (e) => {
+    skinIdx = (skinIdx + 1) % CUBE_SKINS.length;
+    e.target.blur();
+});
+
+// --- BUILD BUILT-IN LEVEL GEOMETRY ---
+function buildBuiltinGeometry(idx) {
+    obstacles = [];
+    const lvl = LEVELS[idx];
+    const G = GROUND_Y;
+    const S = SIZE;
+
+    const spike = (x, y = G - S, upsideDown = false) => obstacles.push({ type: 'spike', x, y, w: S, h: S, upsideDown });
+    const block = (x, y, w = S, h = S) => obstacles.push({ type: 'block', x, y, w, h });
+    const pad = (x, y = G - 10) => obstacles.push({ type: 'pad', x, y, w: S, h: 10, triggered: false });
+    const orb = (x, y) => obstacles.push({ type: 'orb', x, y, w: 32, h: 32, triggered: false });
+    const portal = (x, mode) => obstacles.push({ type: 'portal', x, y: CEIL_Y, w: 34, h: G - CEIL_Y, mode, triggered: false });
+    const gravPortal = (x, dir) => obstacles.push({ type: 'grav', x, y: CEIL_Y, w: 34, h: G - CEIL_Y, dir, triggered: false });
+
+    let x = 750;
+    spike(x); x += 340;
+    spike(x); spike(x + S); x += 380;
+
+    block(x, G - S, S * 2, S);
+    spike(x + S * 2);
+    block(x + S * 3, G - S * 2, S * 2, S * 2);
+    pad(x + S * 5 - S, G - S * 2 - 10);
+    block(x + S * 8, G - S * 3, S * 3, S * 3);
+    x += S * 13 + 220;
+
+    spike(x); spike(x + S); spike(x + S * 2);
+    orb(x + S * 1.5, G - S * 2.6);
+    block(x + S * 4, G - S * 2, S * 3, S * 2);
+    spike(x + S * 7); spike(x + S * 8);
+    x += S * 10 + 260;
+
+    portal(x, 'SHIP');
+    x += 280;
+    const shipEnd = x + (idx === 0 ? 2200 : (idx === 1 ? 2600 : 3000));
+    while (x < shipEnd) {
+        const wave = Math.sin(x * 0.0045) * 85;
+        block(x, CEIL_Y, S * 1.5, 95 + wave);
+        block(x, G - (105 - wave), S * 1.5, 105 - wave);
+        if (idx >= 1 && (Math.floor(x / 420) % 2 === 0)) orb(x + 210, 235 + wave * 0.4);
+        x += 430;
+    }
+
+    portal(x, 'CUBE');
+    x += 340;
+
+    if (idx >= 1) {
+        gravPortal(x, -1); x += 320;
+        spike(x, CEIL_Y, true); x += 340;
+        spike(x, CEIL_Y, true); spike(x + S, CEIL_Y, true); x += 340;
+        gravPortal(x, 1); x += 360;
+    }
+
+    while (x < lvl.length - 500) {
+        const pattern = Math.floor(x / 350) % 4;
+        if (pattern === 0) {
+            spike(x);
+            if (idx === 2) { spike(x + S); spike(x + S * 2); }
+            else if (idx === 1) { spike(x + S); }
+            x += 380;
+        } else if (pattern === 1) {
+            pad(x);
+            spike(x + S); spike(x + S * 2); spike(x + S * 3);
+            block(x + S * 4, G - S * 2, S * 2, S * 2);
+            x += 440;
+        } else if (pattern === 2) {
+            block(x, G - S, S * 2, S);
+            orb(x + S * 3.2, G - S * 2.2);
+            spike(x + S * 2); spike(x + S * 3); spike(x + S * 4);
+            block(x + S * 5, G - S * 2, S * 2, S * 2);
+            x += 480;
+        } else {
+            spike(x);
+            block(x + S * 3, G - S, S, S);
+            spike(x + S * 4);
+            x += 410;
+        }
+    }
+}
+
+function startLevel(idx, fullReset = true) {
+    currentLvl = idx;
+    levelSelect.value = idx;
+    stopCustomAudio();
+
+    if (fullReset) {
+        attempt = 1;
+        checkpoints = [];
+        if (idx === 'custom' && customLevelData) {
+            obstacles = customLevelData.generatedObstacles.map(o => ({ ...o, triggered: false }));
+        } else {
+            buildBuiltinGeometry(idx);
+        }
+    } else {
+        obstacles.forEach(o => { o.triggered = false; });
+    }
+
+    let startOffsetSec = 0;
+
+    if (practiceMode && checkpoints.length > 0 && !fullReset) {
+        const cp = checkpoints[checkpoints.length - 1];
+        cameraX = cp.cameraX;
+        player.y = cp.y;
+        player.vy = 0;
+        player.mode = cp.mode;
+        player.gravityDir = cp.gravityDir;
+        player.grounded = false;
+        const lvl = getActiveLevel();
+        startOffsetSec = Math.max(0, cameraX / (lvl.speed * 60));
+    } else {
+        cameraX = 0;
+        player.y = GROUND_Y - SIZE;
+        player.vy = 0;
+        player.rotation = 0;
+        player.grounded = true;
+        player.mode = 'CUBE';
+        player.gravityDir = 1;
+    }
+
+    // Start Custom Audio in Sync with Camera Position!
+    if (idx === 'custom' && customBuffer) {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        customSource = audioCtx.createBufferSource();
+        customSource.buffer = customBuffer;
+        customSource.connect(audioCtx.destination);
+        customSource.start(0, startOffsetSec);
+    }
+
+    player.trail = [];
+    particles = [];
+    beatStep = 0;
+    state = 'PLAYING';
+}
+
+function crashPlayer() {
+    if (state !== 'PLAYING') return;
+    state = 'CRASHED';
+    crashTimer = 34;
+    stopCustomAudio();
+    playCrashSFX();
+
+    const skin = CUBE_SKINS[skinIdx];
+    for (let i = 0; i < 32; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = 2 + Math.random() * 9;
+        particles.push({
+            x: player.x + SIZE / 2,
+            y: player.y + SIZE / 2,
+            vx: Math.cos(a) * spd,
+            vy: Math.sin(a) * spd,
+            life: 28 + Math.random() * 14,
+            color: i % 2 === 0 ? skin.main : skin.sub
+        });
+    }
+}
+
+// --- UPDATE LOOP ---
+function update() {
+    const lvl = getActiveLevel();
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx; pt.y += pt.vy; pt.life--;
+        if (pt.life <= 0) particles.splice(i, 1);
+    }
+
+    pulseScale += (1 - pulseScale) * 0.15;
+
+    if (state === 'CRASHED') {
+        crashTimer--;
+        if (crashTimer <= 0) {
+            attempt++;
+            startLevel(currentLvl, false);
+        }
+        return;
+    }
+
+    if (state !== 'PLAYING') return;
+
+    // Built-in Synth Music Pulse (only when not playing custom MP3)
+    if (!lvl.isCustom) {
+        const beatInterval = 60 / (lvl.bpm * 2);
+        if (audioCtx.currentTime - lastBeatTime >= beatInterval) {
+            lastBeatTime = audioCtx.currentTime;
+            playMusicPulse(currentLvl);
+            pulseScale = 1.05;
+        }
+    } else {
+        pulseScale = 1 + Math.abs(Math.sin(cameraX * 0.02)) * 0.05;
+    }
+
+    cameraX += lvl.speed;
+    const worldPlayerX = cameraX + player.x;
+
+    // Auto Practice Checkpoints
+    if (practiceMode && player.grounded && (checkpoints.length === 0 || cameraX - checkpoints[checkpoints.length - 1].cameraX > 850)) {
+        checkpoints.push({
+            cameraX,
+            y: player.y,
+            mode: player.mode,
+            gravityDir: player.gravityDir
+        });
+    }
+
+    const pct = Math.min(100, Math.floor((worldPlayerX / lvl.length) * 100));
+    if (!practiceMode && pct > (bestProgress[currentLvl] || 0)) {
+        bestProgress[currentLvl] = pct;
+    }
+
+    if (worldPlayerX >= lvl.length) {
+        state = 'VICTORY';
+        stopCustomAudio();
+        bestProgress[currentLvl] = 100;
+        return;
+    }
+
+    // Cube vs Ship Physics
+    if (player.mode === 'CUBE') {
+        const grav = 0.78 * player.gravityDir;
+        const jumpForce = -13.2 * player.gravityDir;
+
+        if (holdingJump && player.grounded) {
+            player.vy = jumpForce;
+            player.grounded = false;
+        }
+
+        player.vy += grav;
+        if (Math.abs(player.vy) > 16) player.vy = 16 * Math.sign(player.vy);
+        player.y += player.vy;
+
+        if (!player.grounded) {
+            player.rotation += 0.16 * player.gravityDir;
+        } else {
+            player.rotation = Math.round(player.rotation / (Math.PI / 2)) * (Math.PI / 2);
+        }
+    } else {
+        const thrust = holdingJump ? -0.62 : 0.48;
+        player.vy = Math.max(-7.8, Math.min(7.8, player.vy + thrust));
+        player.y += player.vy;
+        player.rotation = player.vy * 0.065;
+        player.grounded = false;
+    }
+
+    player.grounded = false;
+    if (player.y + SIZE >= GROUND_Y) {
+        player.y = GROUND_Y - SIZE;
+        if (player.gravityDir === 1 || player.mode === 'SHIP') {
+            player.vy = 0;
+            player.grounded = true;
+        }
+    }
+    if (player.y <= CEIL_Y) {
+        player.y = CEIL_Y;
+        if (player.gravityDir === -1 || player.mode === 'SHIP') {
+            player.vy = 0;
+            player.grounded = true;
+        }
+    }
+
+    // Collisions
+    const px = worldPlayerX;
+    const py = player.y;
+
+    for (const o of obstacles) {
+        if (o.x + o.w < px - 60 || o.x > px + 100) continue;
+
+        if (o.type === 'block') {
+            if (px + SIZE - 4 > o.x && px + 4 < o.x + o.w && py + SIZE > o.y && py < o.y + o.h) {
+                const prevBottom = py + SIZE - player.vy;
+                const prevTop = py - player.vy;
+
+                if (player.gravityDir === 1 && prevBottom <= o.y + 14 && player.vy >= 0) {
+                    player.y = o.y - SIZE;
+                    player.vy = 0;
+                    player.grounded = true;
+                } else if (player.gravityDir === -1 && prevTop >= o.y + o.h - 14 && player.vy <= 0) {
+                    player.y = o.y + o.h;
+                    player.vy = 0;
+                    player.grounded = true;
+                } else if (player.mode === 'SHIP') {
+                    if (prevBottom <= o.y + 14) { player.y = o.y - SIZE; player.vy = 0; }
+                    else if (prevTop >= o.y + o.h - 14) { player.y = o.y + o.h; player.vy = 0; }
+                    else { crashPlayer(); return; }
+                } else {
+                    crashPlayer();
+                    return;
+                }
+            }
+        } else if (o.type === 'spike') {
+            const padX = 10, padY = 9;
+            if (px + SIZE - padX > o.x + padX && px + padX < o.x + o.w - padX &&
+                py + SIZE - padY > o.y + padY && py + padY < o.y + o.h - padY) {
+                crashPlayer();
+                return;
+            }
+        } else if (o.type === 'pad' && !o.triggered) {
+            if (px + SIZE > o.x && px < o.x + o.w && py + SIZE >= o.y && py <= o.y + o.h) {
+                o.triggered = true;
+                player.vy = -17.5 * player.gravityDir;
+                player.grounded = false;
+                playOrbSFX();
+            }
+        } else if (o.type === 'orb' && !o.triggered) {
+            const dist = Math.hypot((px + SIZE / 2) - (o.x + 16), (py + SIZE / 2) - (o.y + 16));
+            if (dist < 46 && justPressedJump) {
+                o.triggered = true;
+                player.vy = -13.6 * player.gravityDir;
+                player.grounded = false;
+                playOrbSFX();
+            }
+        } else if (o.type === 'portal' && !o.triggered) {
+            if (px + SIZE > o.x && px < o.x + o.w) {
+                o.triggered = true;
+                player.mode = o.mode;
+                player.gravityDir = 1;
+                playOrbSFX();
+            }
+        } else if (o.type === 'grav' && !o.triggered) {
+            if (px + SIZE > o.x && px < o.x + o.w) {
+                o.triggered = true;
+                player.gravityDir = o.dir;
+                player.grounded = false;
+                playOrbSFX();
+            }
+        }
+    }
+
+    player.trail.push({ x: worldPlayerX + SIZE / 2, y: player.y + SIZE / 2 });
+    if (player.trail.length > 18) player.trail.shift();
+
+    justPressedJump = false;
+}
+
+// --- RENDERING ---
+function draw() {
+    const lvl = getActiveLevel();
+    const skin = CUBE_SKINS[skinIdx];
+
+    const bg = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    bg.addColorStop(0, lvl.bg1);
+    bg.addColorStop(1, lvl.bg2);
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+    ctx.lineWidth = 2;
+    const gridStep = 90;
+    const offsetX = -(cameraX * 0.25) % gridStep;
+    for (let gx = offsetX; gx < canvas.width; gx += gridStep) {
+        for (let gy = CEIL_Y; gy < GROUND_Y; gy += gridStep) {
+            ctx.strokeRect(gx + 8, gy + 8, gridStep - 16, gridStep - 16);
+        }
+    }
+
+    ctx.fillStyle = '#070210';
+    ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
+    ctx.fillRect(0, 0, canvas.width, CEIL_Y);
+
+    ctx.strokeStyle = lvl.accent;
+    ctx.lineWidth = 3;
+    ctx.shadowColor = lvl.accent;
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.moveTo(0, GROUND_Y); ctx.lineTo(canvas.width, GROUND_Y);
+    ctx.moveTo(0, CEIL_Y); ctx.lineTo(canvas.width, CEIL_Y);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    ctx.save();
+    ctx.translate(-Math.floor(cameraX), 0);
+
+    checkpoints.forEach(cp => {
+        const cx = cp.cameraX + player.x + SIZE / 2;
+        const cy = cp.y + SIZE / 2;
+        ctx.fillStyle = '#00ff66';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 12); ctx.lineTo(cx + 9, cy); ctx.lineTo(cx, cy + 12); ctx.lineTo(cx - 9, cy);
+        ctx.fill();
+    });
+
+    for (const o of obstacles) {
+        if (o.x + o.w < cameraX - 50 || o.x > cameraX + canvas.width + 50) continue;
+
+        if (o.type === 'block') {
+            ctx.fillStyle = '#0c0518';
+            ctx.fillRect(o.x, o.y, o.w, o.h);
+            ctx.strokeStyle = lvl.accent;
+            ctx.lineWidth = 2.5;
+            ctx.strokeRect(o.x, o.y, o.w, o.h);
+        } else if (o.type === 'spike') {
+            ctx.fillStyle = '#05010a';
+            ctx.strokeStyle = '#ff2a55';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            if (!o.upsideDown) {
+                ctx.moveTo(o.x, o.y + o.h);
+                ctx.lineTo(o.x + o.w / 2, o.y);
+                ctx.lineTo(o.x + o.w, o.y + o.h);
+            } else {
+                ctx.moveTo(o.x, o.y);
+                ctx.lineTo(o.x + o.w / 2, o.y + o.h);
+                ctx.lineTo(o.x + o.w, o.y);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+        } else if (o.type === 'pad') {
+            ctx.fillStyle = '#ffd700';
+            ctx.shadowColor = '#ffd700'; ctx.shadowBlur = 12;
+            ctx.fillRect(o.x + 4, o.y, o.w - 8, o.h);
+            ctx.shadowBlur = 0;
+        } else if (o.type === 'orb') {
+            ctx.save();
+            ctx.translate(o.x + 16, o.y + 16);
+            ctx.scale(pulseScale, pulseScale);
+            ctx.fillStyle = '#ffd700';
+            ctx.shadowColor = '#ffd700'; ctx.shadowBlur = 16;
+            ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.stroke();
+            ctx.restore();
+        } else if (o.type === 'portal' || o.type === 'grav') {
+            const pColor = o.type === 'grav' ? '#00e5ff' : (o.mode === 'SHIP' ? '#ff2a85' : '#00ff66');
+            ctx.strokeStyle = pColor;
+            ctx.lineWidth = 5;
+            ctx.shadowColor = pColor; ctx.shadowBlur = 18;
+            ctx.strokeRect(o.x + 8, o.y + 6, 18, o.h - 12);
+            ctx.shadowBlur = 0;
+        }
+    }
+
+    ctx.fillStyle = 'rgba(0, 255, 102, 0.25)';
+    ctx.fillRect(lvl.length, CEIL_Y, 40, GROUND_Y - CEIL_Y);
+
+    if (state === 'PLAYING') {
+        player.trail.forEach((pt, idx) => {
+            ctx.fillStyle = skin.main;
+            ctx.globalAlpha = (idx / player.trail.length) * 0.45;
+            const sz = (idx / player.trail.length) * (SIZE * 0.7);
+            ctx.fillRect(pt.x - sz / 2, pt.y - sz / 2, sz, sz);
+        });
+        ctx.globalAlpha = 1;
+
+        ctx.save();
+        ctx.translate(cameraX + player.x + SIZE / 2, player.y + SIZE / 2);
+        ctx.rotate(player.rotation);
+
+        if (player.mode === 'CUBE') {
+            ctx.fillStyle = skin.main;
+            ctx.fillRect(-SIZE / 2, -SIZE / 2, SIZE, SIZE);
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2.5;
+            ctx.strokeRect(-SIZE / 2, -SIZE / 2, SIZE, SIZE);
+
+            ctx.fillStyle = skin.sub;
+            ctx.fillRect(-9, -9, 6, 6);
+            ctx.fillRect(4, -9, 6, 6);
+            ctx.fillRect(-9, 4, 19, 5);
+        } else {
+            ctx.fillStyle = skin.main;
+            ctx.beginPath();
+            ctx.moveTo(22, 0);
+            ctx.lineTo(-16, -14);
+            ctx.lineTo(-10, 0);
+            ctx.lineTo(-16, 14);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+            ctx.fillStyle = skin.sub;
+            ctx.fillRect(-6, -12, 14, 12);
+        }
+        ctx.restore();
+    }
+
+    particles.forEach(pt => {
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(pt.x - 4, pt.y - 4, 8, 8);
+    });
+
+    ctx.restore();
+
+    // HUD
+    const pct = Math.min(100, Math.floor(((cameraX + player.x) / lvl.length) * 100));
+    const barW = 340;
+    const bx = canvas.width / 2 - barW / 2;
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+    ctx.fillRect(bx, 16, barW, 14);
+    ctx.fillStyle = practiceMode ? '#00ff66' : lvl.accent;
+    ctx.fillRect(bx, 16, barW * (pct / 100), 14);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(bx, 16, barW, 14);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = "900 13px 'Orbitron', sans-serif";
+    ctx.textAlign = 'left';
+    ctx.fillText(`${pct}%`, bx + barW + 10, 28);
+    ctx.fillText(`ATTEMPT ${attempt}`, 22, 32);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#ffd700';
+    ctx.fillText(`BEST: ${bestProgress[currentLvl] || 0}%`, canvas.width - 22, 32);
+
+    if (state === 'TITLE') {
+        ctx.fillStyle = 'rgba(3, 1, 5, 0.8)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = "900 50px 'Orbitron', sans-serif";
+        ctx.shadowColor = '#b026ff'; ctx.shadowBlur = 24;
+        ctx.fillText('GEOMETRY DASH', canvas.width / 2, 195);
+        ctx.shadowBlur = 0;
+
+        ctx.fillStyle = lvl.accent;
+        ctx.font = "800 18px 'Orbitron', sans-serif";
+        ctx.fillText(`PLAY BUILT-IN STAGES OR UPLOAD YOUR OWN MP3!`, canvas.width / 2, 248);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = "600 19px 'Plus Jakarta Sans', sans-serif";
+        ctx.fillText('Click Anywhere or Press SPACE to Launch!', canvas.width / 2, 315);
+    } else if (state === 'ANALYZING') {
+        ctx.fillStyle = 'rgba(3, 1, 5, 0.9)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#00e5ff';
+        ctx.font = "900 28px 'Orbitron', sans-serif";
+        ctx.fillText('GENERATING BEAT-SYNCED LEVEL...', canvas.width / 2, 250);
+    } else if (state === 'VICTORY') {
+        ctx.fillStyle = 'rgba(3, 1, 5, 0.86)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#00ff66';
+        ctx.font = "900 46px 'Orbitron', sans-serif";
+        ctx.fillText('LEVEL COMPLETE!', canvas.width / 2, 195);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = "700 20px 'Orbitron', sans-serif";
+        ctx.fillText(`${lvl.name} — 100%  (${attempt} Attempts)`, canvas.width / 2, 250);
+
+        ctx.font = "600 18px 'Plus Jakarta Sans', sans-serif";
+        ctx.fillText('Press SPACE or Click to Play Again!', canvas.width / 2, 320);
+    }
+}
+
+function loop() {
+    update();
+    draw();
+    requestAnimationFrame(loop);
+}
+
+buildBuiltinGeometry(0);
+loop();
+</script>
+</body>
+</html>
