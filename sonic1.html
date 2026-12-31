@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SONIC THE HEDGEHOG | THE BEST GAMES</title>
+    <link rel="preconnect" href="https://googleapis.com">
+    <link rel="preconnect" href="https://gstatic.com" crossorigin>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background-color: #030105;
+            color: #fff;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Top Bar matching THE BEST GAMES aesthetic */
+        .top-bar {
+            width: 100%;
+            max-width: 960px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            margin-bottom: 10px;
+        }
+
+        .back-btn {
+            text-decoration: none;
+            color: #e0aaff;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 700;
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 1px solid rgba(176, 38, 255, 0.5);
+            background: rgba(18, 7, 29, 0.85);
+            box-shadow: 0 0 12px rgba(176, 38, 255, 0.3);
+            transition: all 0.2s ease;
+        }
+
+        .back-btn:hover {
+            color: #fff;
+            border-color: #fff;
+            box-shadow: 0 0 18px rgba(224, 170, 255, 0.8);
+        }
+
+        .zone-select {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        select {
+            background: #12071d;
+            color: #fff;
+            border: 1px solid #b026ff;
+            padding: 7px 12px;
+            border-radius: 8px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.78rem;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .game-frame {
+            position: relative;
+            border: 2px solid #b026ff;
+            border-radius: 12px;
+            box-shadow: 0 0 35px rgba(176, 38, 255, 0.45);
+            overflow: hidden;
+            background: #000;
+        }
+
+        canvas {
+            display: block;
+            width: 960px;
+            height: 540px;
+            max-width: 96vw;
+            max-height: 75vh;
+        }
+
+        .controls-bar {
+            margin-top: 12px;
+            font-size: 0.85rem;
+            color: #c7b3d9;
+            text-align: center;
+            letter-spacing: 0.5px;
+        }
+
+        .key {
+            display: inline-block;
+            background: rgba(176, 38, 255, 0.25);
+            border: 1px solid rgba(224, 170, 255, 0.4);
+            padding: 2px 8px;
+            border-radius: 5px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.75rem;
+            color: #fff;
+            margin: 0 2px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">
+        <a href="index.html" class="back-btn">← BACK TO HUB</a>
+        <div class="zone-select">
+            <span style="font-family:'Orbitron'; font-size:0.75rem; color:#cfa8ff;">STAGE SELECT:</span>
+            <select id="stage-picker">
+                <option value="0">1. Green Hill Zone</option>
+                <option value="1">2. Marble Zone</option>
+                <option value="2">3. Spring Yard Zone</option>
+                <option value="3">4. Labyrinth Zone</option>
+                <option value="4">5. Star Light Zone</option>
+                <option value="5">6. Scrap Brain Zone</option>
+                <option value="6">7. Final Zone (Boss)</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="game-frame">
+        <canvas id="game" width="960" height="540"></canvas>
+    </div>
+
+    <div class="controls-bar">
+        <span class="key">←</span> <span class="key">→</span> Run &nbsp;|&nbsp;
+        <span class="key">Z</span> / <span class="key">SPACE</span> Jump &nbsp;|&nbsp;
+        <span class="key">↓</span> Roll &nbsp;|&nbsp;
+        Hold <span class="key">↓</span> + Tap <span class="key">SPACE</span> Spin Dash &nbsp;|&nbsp;
+        <span class="key">R</span> Restart Zone
+    </div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const stagePicker = document.getElementById('stage-picker');
+
+// --- RETRO WEB AUDIO SYNTH ---
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playSound(type) {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    const now = audioCtx.currentTime;
+
+    if (type === 'jump') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(180, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.16);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+        osc.start(now); osc.stop(now + 0.17);
+    } else if (type === 'ring') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(987.77, now); // B5
+        osc.frequency.setValueAtTime(1318.51, now + 0.06); // E6
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+        osc.start(now); osc.stop(now + 0.25);
+    } else if (type === 'spindash') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(680, now + 0.12);
+        gain.gain.setValueAtTime(0.07, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+        osc.start(now); osc.stop(now + 0.13);
+    } else if (type === 'spring') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.22);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+        osc.start(now); osc.stop(now + 0.23);
+    } else if (type === 'pop') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(90, now + 0.14);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.start(now); osc.stop(now + 0.15);
+    } else if (type === 'hurt') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(420, now);
+        osc.frequency.linearRampToValueAtTime(110, now + 0.35);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+        osc.start(now); osc.stop(now + 0.36);
+    } else if (type === 'clear') {
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((f, idx) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'square';
+            o.connect(g); g.connect(audioCtx.destination);
+            o.frequency.setValueAtTime(f, now + idx * 0.1);
+            g.gain.setValueAtTime(0.08, now + idx * 0.1);
+            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.1 + 0.25);
+            o.start(now + idx * 0.1); o.stop(now + idx * 0.1 + 0.25);
+        });
+    }
+}
+
+// --- ALL 7 SONIC 1 ZONES CONFIGURATION ---
+const ZONES = [
+    {
+        name: "GREEN HILL",
+        act: "ZONE 1",
+        skyTop: "#1a52ff",
+        skyBottom: "#7ec8ff",
+        groundTop: "#2ecc71",
+        groundDirt1: "#a85619",
+        groundDirt2: "#75380b",
+        accent: "#f1c40f",
+        gravity: 0.56,
+        maxSpeed: 10.5,
+        length: 6200,
+        water: false
+    },
+    {
+        name: "MARBLE",
+        act: "ZONE 2",
+        skyTop: "#2c1654",
+        skyBottom: "#6c3483",
+        groundTop: "#bdc3c7",
+        groundDirt1: "#5d6d7e",
+        groundDirt2: "#34495e",
+        accent: "#e74c3c", // Lava hazards
+        gravity: 0.56,
+        maxSpeed: 10.0,
+        length: 6400,
+        water: false
+    },
+    {
+        name: "SPRING YARD",
+        act: "ZONE 3",
+        skyTop: "#d35400",
+        skyBottom: "#f39c12",
+        groundTop: "#e67e22",
+        groundDirt1: "#8e44ad",
+        groundDirt2: "#5b2c6f",
+        accent: "#ff2a85",
+        gravity: 0.56,
+        maxSpeed: 11.0,
+        length: 6600,
+        water: false
+    },
+    {
+        name: "LABYRINTH",
+        act: "ZONE 4",
+        skyTop: "#0b3d3b",
+        skyBottom: "#16a085",
+        groundTop: "#d4ac0d",
+        groundDirt1: "#7d6608",
+        groundDirt2: "#4d3e04",
+        accent: "#3498db",
+        gravity: 0.34, // Underwater floaty physics!
+        maxSpeed: 7.5,
+        length: 6500,
+        water: true
+    },
+    {
+        name: "STAR LIGHT",
+        act: "ZONE 5",
+        skyTop: "#050514",
+        skyBottom: "#19194d",
+        groundTop: "#5dade2",
+        groundDirt1: "#212f3d",
+        groundDirt2: "#17202a",
+        accent: "#f7dc6f",
+        gravity: 0.56,
+        maxSpeed: 11.8,
+        length: 7000,
+        water: false
+    },
+    {
+        name: "SCRAP BRAIN",
+        act: "ZONE 6",
+        skyTop: "#3d0c02",
+        skyBottom: "#922b21",
+        groundTop: "#95a5a6",
+        groundDirt1: "#424949",
+        groundDirt2: "#1b2631",
+        accent: "#f39c12",
+        gravity: 0.56,
+        maxSpeed: 10.8,
+        length: 7200,
+        water: false
+    },
+    {
+        name: "FINAL ZONE",
+        act: "EGGMAN BOSS",
+        skyTop: "#090212",
+        skyBottom: "#2a0845",
+        groundTop: "#b026ff",
+        groundDirt1: "#2c3e50",
+        groundDirt2: "#1a252f",
+        accent: "#ff0055",
+        gravity: 0.56,
+        maxSpeed: 10.5,
+        length: 1600,
+        water: false,
+        isBoss: true
+    }
+];
+
+// --- GAME STATE ---
+let currentZoneIdx = 0;
+let gameState = 'TITLE'; // TITLE, INTRO, PLAYING, CLEAR, GAMEOVER, VICTORY
+let introTimer = 0;
+let score = 0;
+let lives = 3;
+let timerFrames = 0;
+let cameraX = 0;
+let checkpointX = 120;
+let checkpointY = 300;
+
+const keys = {};
+window.addEventListener('keydown', e => {
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+    keys[e.code] = true;
+
+    if (gameState === 'TITLE' && (e.code === 'Space' || e.code === 'Enter')) {
+        startZone(0);
+    } else if (gameState === 'GAMEOVER' && (e.code === 'Space' || e.code === 'Enter')) {
+        lives = 3; score = 0;
+        startZone(currentZoneIdx);
+    } else if (gameState === 'VICTORY' && (e.code === 'Space' || e.code === 'Enter')) {
+        lives = 3; score = 0;
+        startZone(0);
+    } else if (e.code === 'KeyR' && gameState === 'PLAYING') {
+        loadLevel(currentZoneIdx, true);
+    }
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+stagePicker.addEventListener('change', (e) => {
+    stagePicker.blur();
+    startZone(parseInt(e.target.value));
+});
+
+// --- PLAYER (SONIC) ---
+const sonic = {
+    x: 120, y: 300,
+    vx: 0, vy: 0,
+    r: 18,
+    facing: 1,
+    grounded: false,
+    rolling: false,
+    jumping: false,
+    spinDashRev: 0,
+    crouching: false,
+    rings: 0,
+    shield: false,
+    speedShoes: 0,
+    invuln: 0,
+    animFrame: 0
+};
+
+// --- LEVEL ENTITIES ---
+let platforms = [];
+let rings = [];
+let scatteredRings = [];
+let enemies = [];
+let springs = [];
+let spikes = [];
+let monitors = [];
+let particles = [];
+let goalPost = null;
+let boss = null;
+
+function startZone(idx) {
+    currentZoneIdx = idx;
+    stagePicker.value = idx;
+    checkpointX = 120;
+    checkpointY = 300;
+    loadLevel(idx, false);
+    gameState = 'INTRO';
+    introTimer = 95;
+}
+
+function loadLevel(idx, useCheckpoint) {
+    const z = ZONES[idx];
+    platforms = [];
+    rings = [];
+    scatteredRings = [];
+    enemies = [];
+    springs = [];
+    spikes = [];
+    monitors = [];
+    particles = [];
+    boss = null;
+    goalPost = null;
+    timerFrames = 0;
+
+    sonic.x = useCheckpoint ? checkpointX : 120;
+    sonic.y = useCheckpoint ? checkpointY : 300;
+    sonic.vx = 0;
+    sonic.vy = 0;
+    sonic.rings = 0;
+    sonic.rolling = false;
+    sonic.jumping = false;
+    sonic.spinDashRev = 0;
+    sonic.invuln = 0;
+    sonic.speedShoes = 0;
+    cameraX = Math.max(0, sonic.x - 250);
+
+    // Final Zone Boss Arena
+    if (z.isBoss) {
+        platforms.push({ x: 0, y: 440, w: 1600, h: 120 });
+        platforms.push({ x: 220, y: 320, w: 160, h: 22 });
+        platforms.push({ x: 680, y: 320, w: 160, h: 22 });
+        // Starting rings for boss fight
+        for (let i = 0; i < 6; i++) {
+            rings.push({ x: 240 + i * 26, y: 285, collected: false });
+        }
+        boss = {
+            x: 780, y: 180,
+            vx: -3.2, vy: 0,
+            hp: 8, maxHp: 8,
+            flash: 0,
+            attackTimer: 0,
+            defeated: false
+        };
+        return;
+    }
+
+    // Procedural + Handcrafted Level Layout tailored per Zone
+    let curX = 0;
+    let curY = 430;
+    const seedOffset = idx * 137;
+
+    // Safe starting runway
+    platforms.push({ x: 0, y: 430, w: 750, h: 200 });
+    for (let i = 0; i < 5; i++) rings.push({ x: 320 + i * 35, y: 390, collected: false });
+    monitors.push({ x: 560, y: 398, type: idx % 2 === 0 ? 'rings' : 'shield', broken: false });
+
+    curX = 750;
+    let segment = 0;
+
+    while (curX < z.length - 700) {
+        segment++;
+        const pattern = (segment + idx) % 6;
+
+        if (pattern === 0) {
+            // Speed Hills & Ring Arc
+            const w = 520;
+            platforms.push({ x: curX, y: curY, w: w, h: 220 });
+            for (let i = 0; i < 6; i++) {
+                const arcY = curY - 45 - Math.sin((i / 5) * Math.PI) * 75;
+                rings.push({ x: curX + 110 + i * 45, y: arcY, collected: false });
+            }
+            enemies.push({
+                type: 'motobug',
+                x: curX + 260, y: curY - 18,
+                minX: curX + 60, maxX: curX + w - 60,
+                vx: -2.2, alive: true
+            });
+            curX += w;
+        } else if (pattern === 1) {
+            // Pit Gap with Floating Platforms
+            const gap = z.water ? 190 : 165;
+            platforms.push({ x: curX + 35, y: curY - 75, w: 110, h: 22 });
+            rings.push({ x: curX + 70, y: curY - 110, collected: false });
+            rings.push({ x: curX + 110, y: curY - 110, collected: false });
+            curX += gap;
+            const w = 440;
+            platforms.push({ x: curX, y: curY, w: w, h: 220 });
+            curX += w;
+        } else if (pattern === 2) {
+            // Spring Launch to High Upper Route!
+            const w = 560;
+            platforms.push({ x: curX, y: curY, w: w, h: 220 });
+            springs.push({ x: curX + 80, y: curY - 16, power: -15.5, bounceAnim: 0 });
+            // High sky bridge
+            platforms.push({ x: curX + 140, y: curY - 185, w: 340, h: 24 });
+            for (let i = 0; i < 6; i++) {
+                rings.push({ x: curX + 170 + i * 45, y: curY - 220, collected: false });
+            }
+            monitors.push({ x: curX + 430, y: curY - 217, type: 'speed', broken: false });
+            // Lower route hazard
+            spikes.push({ x: curX + 280, y: curY - 24, w: 64 });
+            curX += w;
+        } else if (pattern === 3) {
+            // Elevated Step Platforms + Buzz Bomber
+            const w = 520;
+            platforms.push({ x: curX, y: curY, w: w, h: 220 });
+            platforms.push({ x: curX + 120, y: curY - 85, w: 150, h: 22 });
+            platforms.push({ x: curX + 310, y: curY - 145, w: 150, h: 22 });
+            rings.push({ x: curX + 350, y: curY - 180, collected: false });
+            rings.push({ x: curX + 390, y: curY - 180, collected: false });
+            enemies.push({
+                type: 'buzzbomber',
+                x: curX + 260, y: curY - 210,
+                minX: curX + 40, maxX: curX + w - 40,
+                vx: 2.8, alive: true
+            });
+            curX += w;
+        } else if (pattern === 4) {
+            // Checkpoint + Badnik Gauntlet
+            const w = 540;
+            platforms.push({ x: curX, y: curY, w: w, h: 220 });
+            // Starpost checkpoint
+            platforms.push({ x: curX + 90, y: curY - 48, w: 10, h: 48, isCheckpoint: true, triggered: false });
+            enemies.push({
+                type: 'motobug',
+                x: curX + 320, y: curY - 18,
+                minX: curX + 160, maxX: curX + w - 50,
+                vx: -2.6, alive: true
+            });
+            monitors.push({ x: curX + 460, y: curY - 32, type: 'rings', broken: false });
+            curX += w;
+        } else {
+            // Double Jump Gap
+            const w = 480;
+            platforms.push({ x: curX, y: curY, w: 180, h: 220 });
+            spikes.push({ x: curX + 185, y: curY + 25, w: 110 }); // Pit spikes
+            platforms.push({ x: curX + 300, y: curY, w: 180, h: 220 });
+            for (let i = 0; i < 4; i++) {
+                rings.push({ x: curX + 190 + i * 32, y: curY - 65, collected: false });
+            }
+            curX += w;
+        }
+    }
+
+    // Final Goal Runway
+    platforms.push({ x: curX, y: 430, w: 800, h: 220 });
+    goalPost = { x: curX + 360, y: 430, spun: false, spinTimer: 0 };
+}
+
+function spawnParticles(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+        particles.push({
+            x, y,
+            vx: (Math.random() - 0.5) * 9,
+            vy: (Math.random() - 0.7) * 9,
+            life: 24 + Math.random() * 14,
+            color
+        });
+    }
+}
+
+function hurtSonic() {
+    if (sonic.invuln > 0) return;
+
+    if (sonic.shield) {
+        sonic.shield = false;
+        sonic.invuln = 90;
+        sonic.vy = -7;
+        sonic.vx = -sonic.facing * 4;
+        playSound('hurt');
+        spawnParticles(sonic.x, sonic.y, '#00e5ff', 15);
+        return;
+    }
+
+    if (sonic.rings > 0) {
+        playSound('hurt');
+        const dropCount = Math.min(sonic.rings, 20);
+        for (let i = 0; i < dropCount; i++) {
+            const angle = -Math.PI * (0.15 + (i / dropCount) * 0.7);
+            const speed = 5 + (i % 3) * 2.5;
+            scatteredRings.push({
+                x: sonic.x,
+                y: sonic.y - 10,
+                vx: Math.cos(angle) * speed * (i % 2 === 0 ? 1 : -1),
+                vy: Math.sin(angle) * speed - 3,
+                life: 240
+            });
+        }
+        sonic.rings = 0;
+        sonic.invuln = 110;
+        sonic.vy = -8.5;
+        sonic.vx = -sonic.facing * 4.5;
+        sonic.rolling = false;
+    } else {
+        // Lose a life
+        playSound('hurt');
+        lives--;
+        if (lives <= 0) {
+            gameState = 'GAMEOVER';
+        } else {
+            loadLevel(currentZoneIdx, true);
+        }
+    }
+}
+
+// --- UPDATE LOOP ---
+function update() {
+    if (gameState === 'INTRO') {
+        introTimer--;
+        if (introTimer <= 0) gameState = 'PLAYING';
+        return;
+    }
+    if (gameState !== 'PLAYING' && gameState !== 'CLEAR') return;
+
+    const z = ZONES[currentZoneIdx];
+    if (gameState === 'PLAYING') timerFrames++;
+
+    if (sonic.invuln > 0) sonic.invuln--;
+    if (sonic.speedShoes > 0) sonic.speedShoes--;
+
+    const topSpeed = z.maxSpeed * (sonic.speedShoes > 0 ? 1.35 : 1);
+    const accel = z.water ? 0.22 : 0.36;
+    const friction = z.water ? 0.16 : 0.26;
+
+    // Spin Dash Logic
+    if (sonic.grounded && Math.abs(sonic.vx) < 0.8 && keys['ArrowDown']) {
+        sonic.crouching = true;
+        if (keys['Space'] || keys['KeyZ']) {
+            if (!sonic.jumpPressed) {
+                sonic.spinDashRev = Math.min(sonic.spinDashRev + 3.5, 16);
+                playSound('spindash');
+                spawnParticles(sonic.x - sonic.facing * 12, sonic.y + 12, '#ffffff', 5);
+            }
+            sonic.jumpPressed = true;
+        } else {
+            sonic.jumpPressed = false;
+        }
+    } else {
+        // Release Spin Dash!
+        if (sonic.crouching && sonic.spinDashRev > 0) {
+            sonic.vx = sonic.facing * (8 + sonic.spinDashRev * 0.65);
+            sonic.rolling = true;
+            sonic.spinDashRev = 0;
+            playSound('spindash');
+        }
+        sonic.crouching = false;
+    }
+
+    // Horizontal Movement
+    if (!sonic.crouching && gameState === 'PLAYING') {
+        if (keys['ArrowRight']) {
+            sonic.facing = 1;
+            if (sonic.vx < 0) sonic.vx += friction * 2.2; // Skid turn
+            else if (sonic.vx < topSpeed) sonic.vx += accel;
+        } else if (keys['ArrowLeft']) {
+            sonic.facing = -1;
+            if (sonic.vx > 0) sonic.vx -= friction * 2.2;
+            else if (sonic.vx > -topSpeed) sonic.vx -= accel;
+        } else {
+            // Natural deceleration
+            if (Math.abs(sonic.vx) <= friction) sonic.vx = 0;
+            else sonic.vx -= Math.sign(sonic.vx) * friction;
+        }
+
+        // Roll when moving fast and pressing Down
+        if (sonic.grounded && keys['ArrowDown'] && Math.abs(sonic.vx) > 2.2) {
+            sonic.rolling = true;
+        }
+    }
+
+    if (Math.abs(sonic.vx) < 1.2 && sonic.grounded) sonic.rolling = false;
+
+    // Jump
+    if ((keys['Space'] || keys['KeyZ']) && !sonic.crouching && gameState === 'PLAYING') {
+        if (sonic.grounded && !sonic.jumpPressed) {
+            sonic.vy = z.water ? -9.5 : -12.6;
+            sonic.grounded = false;
+            sonic.jumping = true;
+            sonic.rolling = true;
+            sonic.jumpPressed = true;
+            playSound('jump');
+        }
+    } else {
+        sonic.jumpPressed = false;
+        // Variable jump height (short hop when releasing button early)
+        if (sonic.jumping && sonic.vy < -4.5) {
+            sonic.vy = -4.5;
+        }
+    }
+
+    // Apply Gravity
+    sonic.vy += z.gravity;
+    if (sonic.vy > 15) sonic.vy = 15;
+
+    sonic.x += sonic.vx;
+    sonic.y += sonic.vy;
+    if (sonic.x < 20) { sonic.x = 20; sonic.vx = 0; }
+
+    // Platform Collisions
+    sonic.grounded = false;
+    for (const p of platforms) {
+        if (p.isCheckpoint) {
+            if (!p.triggered && Math.abs(sonic.x - p.x) < 25 && Math.abs(sonic.y - p.y) < 55) {
+                p.triggered = true;
+                checkpointX = p.x;
+                checkpointY = p.y - 20;
+                playSound('ring');
+                spawnParticles(p.x, p.y - 40, '#ff2a85', 14);
+            }
+            continue;
+        }
+
+        if (sonic.x + sonic.r * 0.7 > p.x && sonic.x - sonic.r * 0.7 < p.x + p.w) {
+            // Landing on top
+            if (sonic.vy >= 0 && sonic.y + sonic.r >= p.y && sonic.y + sonic.r - sonic.vy <= p.y + 18) {
+                sonic.y = p.y - sonic.r;
+                sonic.vy = 0;
+                sonic.grounded = true;
+                sonic.jumping = false;
+            }
+        }
+    }
+
+    // Pit Fall Check
+    if (sonic.y > 580) {
+        lives--;
+        playSound('hurt');
+        if (lives <= 0) gameState = 'GAMEOVER';
+        else loadLevel(currentZoneIdx, true);
+        return;
+    }
+
+    // Rings Collection
+    for (const r of rings) {
+        if (!r.collected && Math.hypot(sonic.x - r.x, sonic.y - r.y) < sonic.r + 13) {
+            r.collected = true;
+            sonic.rings++;
+            score += 10;
+            playSound('ring');
+            spawnParticles(r.x, r.y, '#ffd700', 5);
+        }
+    }
+
+    // Scattered Rings Physics & Recollection
+    for (let i = scatteredRings.length - 1; i >= 0; i--) {
+        const sr = scatteredRings[i];
+        sr.vy += 0.35;
+        sr.x += sr.vx;
+        sr.y += sr.vy;
+        sr.life--;
+
+        for (const p of platforms) {
+            if (!p.isCheckpoint && sr.x > p.x && sr.x < p.x + p.w && sr.y + 8 >= p.y && sr.y - sr.vy <= p.y + 15) {
+                sr.y = p.y - 8;
+                sr.vy = -sr.vy * 0.75;
+            }
+        }
+
+        if (sr.life < 200 && Math.hypot(sonic.x - sr.x, sonic.y - sr.y) < sonic.r + 12) {
+            sonic.rings++;
+            playSound('ring');
+            scatteredRings.splice(i, 1);
+            continue;
+        }
+        if (sr.life <= 0) scatteredRings.splice(i, 1);
+    }
+
+    // Springs
+    for (const sp of springs) {
+        if (sp.bounceAnim > 0) sp.bounceAnim--;
+        if (Math.abs(sonic.x - sp.x) < 26 && Math.abs((sonic.y + sonic.r) - sp.y) < 18 && sonic.vy >= 0) {
+            sonic.vy = sp.power;
+            sonic.grounded = false;
+            sonic.rolling = false;
+            sp.bounceAnim = 12;
+            playSound('spring');
+        }
+    }
+
+    // Spikes
+    for (const sk of spikes) {
+        if (sonic.x + 12 > sk.x && sonic.x - 12 < sk.x + sk.w && sonic.y + sonic.r > sk.y && sonic.y - sonic.r < sk.y + 24) {
+            hurtSonic();
+        }
+    }
+
+    // Item Monitors
+    for (const m of monitors) {
+        if (m.broken) continue;
+        if (Math.abs(sonic.x - m.x) < 28 && Math.abs(sonic.y - m.y) < 30) {
+            if (sonic.rolling || sonic.jumping || sonic.vy > 0) {
+                m.broken = true;
+                sonic.vy = -6.5;
+                playSound('pop');
+                spawnParticles(m.x, m.y, '#ffffff', 12);
+                if (m.type === 'rings') { sonic.rings += 10; score += 100; playSound('ring'); }
+                else if (m.type === 'shield') { sonic.shield = true; }
+                else if (m.type === 'speed') { sonic.speedShoes = 600; }
+            }
+        }
+    }
+
+    // Badnik Enemies
+    for (const e of enemies) {
+        if (!e.alive) continue;
+        e.x += e.vx;
+        if (e.x < e.minX || e.x > e.maxX) e.vx *= -1;
+
+        if (Math.hypot(sonic.x - e.x, sonic.y - e.y) < sonic.r + 18) {
+            if (sonic.rolling || sonic.jumping) {
+                e.alive = false;
+                sonic.vy = -8.5;
+                score += 100;
+                playSound('pop');
+                spawnParticles(e.x, e.y, '#ff5555', 16);
+            } else {
+                hurtSonic();
+            }
+        }
+    }
+
+    // Final Boss (Dr. Robotnik / Eggman)
+    if (boss && !boss.defeated) {
+        if (boss.flash > 0) boss.flash--;
+        boss.attackTimer++;
+        boss.x += boss.vx;
+        if (boss.x < 120 || boss.x > 840) boss.vx *= -1;
+        boss.y = 190 + Math.sin(boss.attackTimer * 0.045) * 95;
+
+        // Hit Eggmobile
+        if (Math.hypot(sonic.x - boss.x, sonic.y - boss.y) < sonic.r + 36) {
+            if ((sonic.rolling || sonic.jumping) && boss.flash === 0) {
+                boss.hp--;
+                boss.flash = 35;
+                sonic.vy = -9;
+                sonic.vx = -sonic.vx;
+                score += 500;
+                playSound('pop');
+                spawnParticles(boss.x, boss.y, '#ffaa00', 18);
+
+                if (boss.hp <= 0) {
+                    boss.defeated = true;
+                    score += 5000;
+                    playSound('clear');
+                    spawnParticles(boss.x, boss.y, '#ffffff', 45);
+                    setTimeout(() => { gameState = 'VICTORY'; }, 1600);
+                }
+            } else if (boss.flash === 0) {
+                hurtSonic();
+            }
+        }
+    }
+
+    // Goal Signpost
+    if (goalPost && !goalPost.spun && sonic.x >= goalPost.x) {
+        goalPost.spun = true;
+        goalPost.spinTimer = 90;
+        gameState = 'CLEAR';
+        score += 1000 + sonic.rings * 10;
+        playSound('clear');
+    }
+
+    if (gameState === 'CLEAR') {
+        goalPost.spinTimer--;
+        if (goalPost.spinTimer <= 0) {
+            if (currentZoneIdx + 1 < ZONES.length) {
+                startZone(currentZoneIdx + 1);
+            } else {
+                gameState = 'VICTORY';
+            }
+        }
+    }
+
+    // Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx; pt.y += pt.vy; pt.life--;
+        if (pt.life <= 0) particles.splice(i, 1);
+    }
+
+    // Camera Smooth Follow
+    if (!z.isBoss) {
+        const targetCam = sonic.x - 320;
+        cameraX += (targetCam - cameraX) * 0.14;
+        if (cameraX < 0) cameraX = 0;
+        if (cameraX > z.length - canvas.width) cameraX = z.length - canvas.width;
+    } else {
+        cameraX = 0;
+    }
+
+    sonic.animFrame += Math.abs(sonic.vx) * 0.15 + 0.1;
+}
+
+// --- RENDERING ---
+function draw() {
+    const z = ZONES[currentZoneIdx];
+
+    // Sky Gradient
+    const sky = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    sky.addColorStop(0, z.skyTop);
+    sky.addColorStop(1, z.skyBottom);
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Parallax Background Mountains / Cityscape / Stars
+    if (z.name === "STAR LIGHT" || z.isBoss) {
+        ctx.fillStyle = "#ffffff";
+        for (let i = 0; i < 45; i++) {
+            const sx = ((i * 197 - cameraX * 0.1) % 960 + 960) % 960;
+            const sy = (i * 83) % 340;
+            ctx.fillRect(sx, sy, 2, 2);
+        }
+    } else {
+        ctx.fillStyle = "rgba(255,255,255,0.12)";
+        for (let i = 0; i < 8; i++) {
+            const mx = ((i * 260 - cameraX * 0.25) % 1300 + 1300) % 1300 - 150;
+            ctx.beginPath();
+            ctx.moveTo(mx, 440);
+            ctx.lineTo(mx + 130, 210);
+            ctx.lineTo(mx + 260, 440);
+            ctx.fill();
+        }
+    }
+
+    ctx.save();
+    ctx.translate(-Math.floor(cameraX), 0);
+
+    // Platforms (Classic Sonic Checkered Ground!)
+    for (const p of platforms) {
+        if (p.isCheckpoint) {
+            ctx.fillStyle = "#bdc3c7";
+            ctx.fillRect(p.x - 3, p.y, 6, p.h);
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 11, 0, Math.PI * 2);
+            ctx.fillStyle = p.triggered ? "#2ecc71" : "#e74c3c";
+            ctx.fill();
+            ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+            continue;
+        }
+
+        // Base dirt
+        ctx.fillStyle = z.groundDirt1;
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+
+        // Classic Sonic Checkered Pattern
+        const tile = 24;
+        ctx.fillStyle = z.groundDirt2;
+        for (let gx = p.x; gx < p.x + p.w; gx += tile) {
+            for (let gy = p.y + 12; gy < p.y + p.h; gy += tile) {
+                if ((Math.floor(gx / tile) + Math.floor(gy / tile)) % 2 === 0) {
+                    ctx.fillRect(gx, gy, Math.min(tile, p.x + p.w - gx), Math.min(tile, p.y + p.h - gy));
+                }
+            }
+        }
+
+        // Top Grass / Metal Strip
+        ctx.fillStyle = z.groundTop;
+        ctx.fillRect(p.x, p.y, p.w, 12);
+    }
+
+    // Spikes
+    for (const sk of spikes) {
+        ctx.fillStyle = "#ecf0f1";
+        for (let sx = sk.x; sx < sk.x + sk.w; sx += 16) {
+            ctx.beginPath();
+            ctx.moveTo(sx, sk.y + 24);
+            ctx.lineTo(sx + 8, sk.y);
+            ctx.lineTo(sx + 16, sk.y + 24);
+            ctx.fill();
+        }
+    }
+
+    // Springs
+    for (const sp of springs) {
+        const lift = sp.bounceAnim > 0 ? -8 : 0;
+        ctx.fillStyle = "#f1c40f";
+        ctx.fillRect(sp.x - 10, sp.y + 6 + lift, 20, 10 - lift);
+        ctx.fillStyle = "#e74c3c";
+        ctx.fillRect(sp.x - 18, sp.y + lift, 36, 8);
+    }
+
+    // Item Monitors
+    for (const m of monitors) {
+        if (m.broken) {
+            ctx.fillStyle = "#555";
+            ctx.fillRect(m.x - 15, m.y + 6, 30, 10);
+            continue;
+        }
+        ctx.fillStyle = "#2c3e50";
+        ctx.fillRect(m.x - 16, m.y - 16, 32, 32);
+        ctx.strokeStyle = "#bdc3c7"; ctx.lineWidth = 3;
+        ctx.strokeRect(m.x - 16, m.y - 16, 32, 32);
+        ctx.fillStyle = m.type === 'rings' ? '#ffd700' : (m.type === 'shield' ? '#00e5ff' : '#ff2a85');
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, 7, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // Spinning Gold Rings
+    const ringScaleX = Math.abs(Math.cos(timerFrames * 0.1));
+    for (const r of rings) {
+        if (r.collected) continue;
+        ctx.strokeStyle = "#ffd700";
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.ellipse(r.x, r.y, Math.max(2, 9 * ringScaleX), 11, 0, 0, Math.PI * 2);
+        ctx.stroke();
+    }
+
+    // Scattered Rings
+    for (const sr of scatteredRings) {
+        if (sr.life < 60 && Math.floor(sr.life / 4) % 2 === 0) continue;
+        ctx.strokeStyle = "#ffd700";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(sr.x, sr.y, 8, 0, Math.PI * 2);
+        ctx.stroke();
+    }
+
+    // Badniks (Moto Bug & Buzz Bomber)
+    for (const e of enemies) {
+        if (!e.alive) continue;
+        if (e.type === 'motobug') {
+            ctx.fillStyle = "#e74c3c";
+            ctx.beginPath();
+            ctx.arc(e.x, e.y + 4, 18, Math.PI, 0);
+            ctx.fill();
+            ctx.fillStyle = "#111";
+            ctx.beginPath();
+            ctx.arc(e.x, e.y + 10, 8, 0, Math.PI * 2);
+            ctx.fill();
+            // Eye
+            ctx.fillStyle = "#fff";
+            ctx.beginPath();
+            ctx.arc(e.x + (e.vx > 0 ? 10 : -10), e.y - 3, 4, 0, Math.PI * 2);
+            ctx.fill();
+        } else {
+            // Buzz Bomber
+            ctx.fillStyle = "#2980b9";
+            ctx.fillRect(e.x - 16, e.y - 8, 32, 14);
+            ctx.fillStyle = "#f1c40f";
+            ctx.fillRect(e.x - 6, e.y - 8, 6, 14);
+            // Wings
+            ctx.fillStyle = "rgba(255,255,255,0.7)";
+            ctx.beginPath();
+            ctx.ellipse(e.x, e.y - 14, 18, 5, Math.sin(timerFrames * 0.8) * 0.4, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    // Goal Signpost
+    if (goalPost) {
+        ctx.fillStyle = "#bdc3c7";
+        ctx.fillRect(goalPost.x - 4, goalPost.y - 75, 8, 75);
+        const plateW = goalPost.spun ? Math.abs(Math.cos(goalPost.spinTimer * 0.35)) * 28 : 28;
+        ctx.fillStyle = goalPost.spun ? "#1e90ff" : "#e74c3c";
+        ctx.fillRect(goalPost.x - plateW, goalPost.y - 105, plateW * 2, 34);
+        ctx.strokeStyle = "#ffd700"; ctx.lineWidth = 3;
+        ctx.strokeRect(goalPost.x - plateW, goalPost.y - 105, plateW * 2, 34);
+    }
+
+    // Dr. Eggman Boss
+    if (boss && !boss.defeated) {
+        if (boss.flash % 4 < 2) {
+            // Eggmobile Pod
+            ctx.fillStyle = "#34495e";
+            ctx.beginPath();
+            ctx.arc(boss.x, boss.y, 34, 0, Math.PI);
+            ctx.fill();
+            ctx.fillStyle = "#f1c40f";
+            ctx.fillRect(boss.x - 34, boss.y - 6, 68, 10);
+            // Eggman Head & Mustache
+            ctx.fillStyle = "#fad7a0";
+            ctx.beginPath();
+            ctx.arc(boss.x, boss.y - 18, 14, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#d35400";
+            ctx.fillRect(boss.x - 18, boss.y - 16, 36, 6);
+            // Boss HP Bar
+            ctx.fillStyle = "#000";
+            ctx.fillRect(boss.x - 32, boss.y - 48, 64, 8);
+            ctx.fillStyle = "#ff0055";
+            ctx.fillRect(boss.x - 32, boss.y - 48, (boss.hp / boss.maxHp) * 64, 8);
+        }
+    }
+
+    // --- DRAW SONIC ---
+    if (sonic.invuln % 4 < 2) {
+        ctx.save();
+        ctx.translate(sonic.x, sonic.y);
+
+        // Shield Bubble
+        if (sonic.shield) {
+            ctx.strokeStyle = "rgba(0, 229, 255, 0.85)";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(0, 0, sonic.r + 8, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
+        if (sonic.rolling || sonic.spinDashRev > 0) {
+            // Iconic Blue Spin Ball
+            ctx.rotate(timerFrames * 0.45 * sonic.facing);
+            ctx.fillStyle = "#0055ff";
+            ctx.beginPath();
+            ctx.arc(0, 0, sonic.r, 0, Math.PI * 2);
+            ctx.fill();
+            // Spikes on spin ball
+            ctx.fillStyle = "#3385ff";
+            for (let a = 0; a < 4; a++) {
+                ctx.rotate(Math.PI / 2);
+                ctx.beginPath();
+                ctx.moveTo(sonic.r - 3, -5);
+                ctx.lineTo(sonic.r + 6, 0);
+                ctx.lineTo(sonic.r - 3, 5);
+                ctx.fill();
+            }
+        } else {
+            ctx.scale(sonic.facing, 1);
+            // Blue Body & Quills
+            ctx.fillStyle = "#0055ff";
+            ctx.beginPath();
+            ctx.arc(0, -3, 14, 0, Math.PI * 2);
+            ctx.fill();
+            // 3 Back Quills
+            ctx.beginPath();
+            ctx.moveTo(-6, -12); ctx.lineTo(-22, -8); ctx.lineTo(-10, -2);
+            ctx.moveTo(-8, -4); ctx.lineTo(-24, 2); ctx.lineTo(-10, 6);
+            ctx.fill();
+            // Peach Muzzle & Belly
+            ctx.fillStyle = "#ffcc99";
+            ctx.beginPath();
+            ctx.ellipse(6, -1, 7, 5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            // Eye
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(3, -10, 5, 7);
+            ctx.fillStyle = "#000000";
+            ctx.fillRect(6, -8, 2, 5);
+            // Red & White Sneakers (Figure-8 blur when running fast!)
+            const legSwing = Math.sin(sonic.animFrame) * (Math.abs(sonic.vx) > 0.5 ? 9 : 0);
+            ctx.fillStyle = "#e74c3c";
+            ctx.fillRect(-6 + legSwing, 10, 12, 7);
+            ctx.fillRect(-6 - legSwing, 10, 12, 7);
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(-1 + legSwing, 10, 3, 7);
+        }
+        ctx.restore();
+    }
+
+    // Particles
+    for (const pt of particles) {
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(pt.x - 3, pt.y - 3, 6, 6);
+    }
+
+    // Underwater Tint for Labyrinth Zone
+    if (z.water) {
+        ctx.fillStyle = "rgba(0, 180, 216, 0.22)";
+        ctx.fillRect(cameraX, 0, canvas.width, canvas.height);
+    }
+
+    ctx.restore();
+
+    // --- CLASSIC SONIC 1 HUD ---
+    ctx.font = "900 20px 'Orbitron', sans-serif";
+    ctx.textAlign = "left";
+    
+    const drawHudLabel = (label, val, y, warn) => {
+        ctx.fillStyle = warn ? (Math.floor(timerFrames / 10) % 2 === 0 ? "#ff2a55" : "#ffd700") : "#ffd700";
+        ctx.fillText(label, 26, y);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText(val, 130, y);
+    };
+
+    const mins = Math.floor(timerFrames / 3600);
+    const secs = Math.floor((timerFrames % 3600) / 60).toString().padStart(2, '0');
+    drawHudLabel("SCORE", score, 38, false);
+    drawHudLabel("TIME", `${mins}:${secs}`, 68, false);
+    drawHudLabel("RINGS", sonic.rings, 98, sonic.rings === 0);
+
+    // Lives Counter Bottom-Left
+    ctx.fillStyle = "#ffd700";
+    ctx.font = "900 16px 'Orbitron', sans-serif";
+    ctx.fillText(`SONIC x ${lives}`, 26, canvas.height - 22);
+
+    // Current Zone Name Top-Right
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(`${z.name} - ${z.act}`, canvas.width - 26, 38);
+
+    // --- OVERLAY SCREENS ---
+    if (gameState === 'TITLE') {
+        ctx.fillStyle = "rgba(3, 1, 5, 0.82)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#0066ff";
+        ctx.font = "900 54px 'Orbitron', sans-serif";
+        ctx.fillText("SONIC THE HEDGEHOG", canvas.width / 2, 210);
+        ctx.fillStyle = "#ffd700";
+        ctx.font = "700 22px 'Orbitron', sans-serif";
+        ctx.fillText("ALL 6 ZONES + FINAL BOSS EDITION", canvas.width / 2, 260);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "600 20px 'Plus Jakarta Sans', sans-serif";
+        ctx.fillText("Press SPACE or ENTER to Start", canvas.width / 2, 340);
+    } else if (gameState === 'INTRO') {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.78)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 44px 'Orbitron', sans-serif";
+        ctx.fillText(z.name, canvas.width / 2, 240);
+        ctx.fillStyle = "#ffd700";
+        ctx.font = "800 28px 'Orbitron', sans-serif";
+        ctx.fillText(z.act, canvas.width / 2, 290);
+    } else if (gameState === 'CLEAR') {
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 38px 'Orbitron', sans-serif";
+        ctx.fillText(`SONIC PASSED ${z.name}!`, canvas.width / 2, 230);
+    } else if (gameState === 'GAMEOVER') {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.85)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#ff2a55";
+        ctx.font = "900 52px 'Orbitron', sans-serif";
+        ctx.fillText("GAME OVER", canvas.width / 2, 240);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "600 20px 'Plus Jakarta Sans', sans-serif";
+        ctx.fillText("Press SPACE to Try Again", canvas.width / 2, 300);
+    } else if (gameState === 'VICTORY') {
+        ctx.fillStyle = "rgba(3, 1, 5, 0.88)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#ffd700";
+        ctx.font = "900 46px 'Orbitron', sans-serif";
+        ctx.fillText("YOU DEFEATED DR. EGGMAN!", canvas.width / 2, 210);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "700 26px 'Orbitron', sans-serif";
+        ctx.fillText(`FINAL SCORE: ${score}`, canvas.width / 2, 270);
+        ctx.font = "600 18px 'Plus Jakarta Sans', sans-serif";
+        ctx.fillText("Press SPACE to Play Again or Return to THE BEST GAMES Hub", canvas.width / 2, 330);
+    }
+}
+
+function loop() {
+    update();
+    draw();
+    requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+</body>
+</html>
