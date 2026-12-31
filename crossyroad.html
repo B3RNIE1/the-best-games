@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEON CROSSY ROAD | THE BEST GAMES</title>
+    <link rel="preconnect" href="https://googleapis.com">
+    <link rel="preconnect" href="https://gstatic.com" crossorigin>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; touch-action: none; }
+        body {
+            background-color: #030105; color: #ffffff;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            display: flex; flex-direction: column; align-items: center;
+            justify-content: center; min-height: 100vh; overflow: hidden;
+        }
+        .top-bar {
+            width: 100%; max-width: 960px; display: flex; flex-wrap: wrap;
+            justify-content: space-between; align-items: center; gap: 10px;
+            padding: 8px 16px; margin-bottom: 6px;
+        }
+        .btn {
+            text-decoration: none; color: #e0aaff; font-family: 'Orbitron', sans-serif;
+            font-size: 0.75rem; font-weight: 700; padding: 8px 14px;
+            border-radius: 8px; border: 1px solid rgba(176, 38, 255, 0.55);
+            background: rgba(18, 7, 29, 0.9); box-shadow: 0 0 12px rgba(176, 38, 255, 0.3);
+            cursor: pointer; transition: 0.2s;
+        }
+        .btn:hover {
+            color: #fff; border-color: #ffd700;
+            background: linear-gradient(90deg, #6a0dad, #b026ff);
+        }
+        select {
+            background: #12071d; color: #ffd700; border: 1px solid #ffd700;
+            padding: 7px 12px; border-radius: 8px; font-family: 'Orbitron', sans-serif;
+            font-size: 0.75rem; font-weight: 800; outline: none; cursor: pointer;
+        }
+        .game-frame {
+            position: relative; border: 2px solid #b026ff; border-radius: 14px;
+            box-shadow: 0 0 38px rgba(176, 38, 255, 0.5); overflow: hidden; background: #000;
+        }
+        canvas {
+            display: block; width: 960px; height: 540px;
+            max-width: 96vw; max-height: 75vh; cursor: pointer;
+        }
+        .controls-bar {
+            margin-top: 10px; font-size: 0.8rem; color: #c7b3d9; text-align: center;
+        }
+        .key {
+            display: inline-block; background: rgba(176, 38, 255, 0.25);
+            border: 1px solid rgba(224, 170, 255, 0.45); padding: 2px 7px;
+            border-radius: 5px; font-family: 'Orbitron', sans-serif;
+            font-size: 0.7rem; color: #fff; margin: 0 2px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">
+        <a href="index.html" class="btn">← BACK TO HUB</a>
+        <div style="font-family:'Orbitron'; font-weight:900; font-size:1rem; color:#ffd700; letter-spacing:2px;">
+            🐔 NEON CROSSY ROAD
+        </div>
+        <select id="char-select">
+            <option value="chicken">🐔 Neon Chicken</option>
+            <option value="duck">🦆 Cyber Duck</option>
+            <option value="cat">🐱 Purple Cat</option>
+            <option value="frog">🐸 Pixel Frog</option>
+            <option value="robot">🤖 Gold Bot</option>
+            <option value="alien">👽 Space Alien</option>
+        </select>
+    </div>
+
+    <div class="game-frame">
+        <canvas id="crossyCanvas" width="960" height="540"></canvas>
+    </div>
+
+    <div class="controls-bar">
+        <b>Touchscreen:</b> Tap to Hop Forward • Swipe <span class="key">← → ↓</span> to Steer &nbsp;|&nbsp;
+        <b>Keyboard:</b> <span class="key">WASD</span> / <span class="key">Arrows</span> / <span class="key">SPACE</span>
+    </div>
+
+<script>
+const canvas = document.getElementById('crossyCanvas');
+const ctx = canvas.getContext('2d');
+const charSelect = document.getElementById('char-select');
+
+// --- WEB AUDIO SFX ---
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playSFX(type) {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    if (type === 'hop') {
+        osc.type = 'triangle'; osc.frequency.setValueAtTime(320, now); osc.frequency.exponentialRampToValueAtTime(580, now + 0.08);
+        gain.gain.setValueAtTime(0.08, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.start(now); osc.stop(now + 0.09);
+    } else if (type === 'coin') {
+        osc.type = 'sine'; osc.frequency.setValueAtTime(980, now); osc.frequency.setValueAtTime(1320, now + 0.05);
+        gain.gain.setValueAtTime(0.08, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.start(now); osc.stop(now + 0.16);
+    } else if (type === 'train') {
+        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(180, now); osc.frequency.linearRampToValueAtTime(130, now + 0.35);
+        gain.gain.setValueAtTime(0.09, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+        osc.start(now); osc.stop(now + 0.36);
+    } else if (type === 'die') {
+        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(260, now); osc.frequency.linearRampToValueAtTime(55, now + 0.4);
+        gain.gain.setValueAtTime(0.15, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+        osc.start(now); osc.stop(now + 0.42);
+    }
+}
+
+// --- CHARACTER STYLES ---
+const CHARACTERS = {
+    chicken: { body: '#ffffff', crest: '#ff2a55', beak: '#ffd700' },
+    duck:    { body: '#ffd700', crest: '#00ff66', beak: '#ff6b00' },
+    cat:     { body: '#b026ff', crest: '#e0aaff', beak: '#ff2a85' },
+    frog:    { body: '#00ff66', crest: '#00e5ff', beak: '#ffffff' },
+    robot:   { body: '#f59e0b', crest: '#00e5ff', beak: '#ffffff' },
+    alien:   { body: '#00e5ff', crest: '#b026ff', beak: '#00ff66' }
+};
+
+let selectedChar = 'chicken';
+charSelect.onchange = () => { selectedChar = charSelect.value; charSelect.blur(); };
+
+// --- GRID & GAME CONSTANTS ---
+const COLS = 15; // Columns 0..14 (Center is 7)
+const TILE_W = 64;
+const TILE_H = 48;
+
+let state = 'TITLE'; // TITLE, PLAYING, GAMEOVER
+let score = 0;
+let coins = 0;
+let bestScore = parseInt(localStorage.getItem('tbg_crossy_best') || '0');
+let deathReason = '';
+let camRow = 0; // Smooth vertical camera position
+let idleTimer = 0;
+
+const player = {
+    col: 7,
+    row: 0,
+    x: 7,       // Smooth visual X (in tile units)
+    y: 0,       // Smooth visual Row
+    hopAnim: 0, // 0..1 bounce arc
+    facing: 0   // 0=up, 1=right, 2=down, 3=left
+};
+
+let lanes = new Map(); // rowIndex -> lane object
+
+function getLane(r) {
+    if (!lanes.has(r)) {
+        lanes.set(r, generateLane(r));
+    }
+    return lanes.get(r);
+}
+
+function generateLane(r) {
+    // Safe starting grass rows
+    if (r <= 2) {
+        const trees = [];
+        for (let c = 0; c < COLS; c++) {
+            if (r < 0 || c === 0 || c === COLS - 1) trees.push(c);
+        }
+        return { row: r, type: 'grass', trees, coinCol: -1 };
+    }
+
+    const diff = Math.min(1, r / 90);
+    const roll = Math.random();
+    const coinCol = Math.random() < 0.28 ? (2 + Math.floor(Math.random() * (COLS - 4))) : -1;
+
+    if (roll < 0.36) {
+        // GRASS LANE WITH TREES
+        const trees = [0, COLS - 1];
+        const treeCount = 2 + Math.floor(Math.random() * 4);
+        for (let i = 0; i < treeCount; i++) {
+            const c = 1 + Math.floor(Math.random() * (COLS - 2));
+            if (c !== coinCol && !trees.includes(c)) trees.push(c);
+        }
+        return { row: r, type: 'grass', trees, coinCol };
+    } else if (roll < 0.72) {
+        // NEON HIGHWAY WITH CARS & TRUCKS
+        const dir = Math.random() < 0.5 ? 1 : -1;
+        const speed = dir * (0.045 + Math.random() * 0.055 + diff * 0.04);
+        const isTruck = Math.random() < 0.35;
+        const len = isTruck ? 2.4 : 1.45;
+        const count = isTruck ? 2 : 3;
+        const colors = ['#ff2a85', '#00e5ff', '#ffd700', '#b026ff', '#00ff66'];
+        const col = colors[Math.floor(Math.random() * colors.length)];
+        const items = [];
+        const spacing = COLS / count;
+        for (let i = 0; i < count; i++) {
+            items.push({ x: i * spacing + Math.random() * 1.5, len, color: col });
+        }
+        return { row: r, type: 'road', dir, speed, items, coinCol };
+    } else if (roll < 0.90) {
+        // RIVER WITH FLOATING LOGS
+        // Alternate log direction if previous lane was also a river!
+        const prev = lanes.get(r - 1);
+        const dir = (prev && prev.type === 'river') ? -prev.dir : (Math.random() < 0.5 ? 1 : -1);
+        const speed = dir * (0.032 + Math.random() * 0.035 + diff * 0.02);
+        const count = 3;
+        const len = 2.8;
+        const items = [];
+        const spacing = COLS / count;
+        for (let i = 0; i < count; i++) {
+            items.push({ x: i * spacing + Math.random() * 1.2, len });
+        }
+        return { row: r, type: 'river', dir, speed, items, coinCol: -1 };
+    } else {
+        // HIGH-SPEED BULLET TRAIN TRACK
+        const dir = Math.random() < 0.5 ? 1 : -1;
+        return {
+            row: r,
+            type: 'rail',
+            dir,
+            timer: Math.floor(Math.random() * 140),
+            warning: false,
+            trainX: null,
+            coinCol
+        };
+    }
+}
+
+function startGame() {
+    lanes.clear();
+    score = 0;
+    coins = 0;
+    deathReason = '';
+    camRow = 0;
+    idleTimer = 0;
+
+    Object.assign(player, {
+        col: 7, row: 0, x: 7, y: 0, hopAnim: 0, facing: 0
+    });
+
+    for (let r = -3; r < 22; r++) getLane(r);
+    state = 'PLAYING';
+}
+
+function hop(dCol, dRow) {
+    if (state !== 'PLAYING') return;
+
+    const targetRow = player.row + dRow;
+    const targetCol = Math.round(player.x) + dCol;
+
+    if (targetCol < 1 || targetCol >= COLS - 1) return;
+    if (targetRow < Math.floor(camRow) - 1) return;
+
+    const lane = getLane(targetRow);
+    if (lane.type === 'grass' && lane.trees.includes(targetCol)) {
+        return; // Blocked by tree!
+    }
+
+    player.col = targetCol;
+    player.row = targetRow;
+    player.x = targetCol;
+    player.hopAnim = 1.0;
+    idleTimer = 0;
+    playSFX('hop');
+
+    if (dRow > 0) player.facing = 0;
+    else if (dCol > 0) player.facing = 1;
+    else if (dRow < 0) player.facing = 2;
+    else if (dCol < 0) player.facing = 3;
+
+    // Collect Coin if on tile
+    if (lane.coinCol === targetCol) {
+        lane.coinCol = -1;
+        coins++;
+        score += 5;
+        playSFX('coin');
+    }
+
+    if (player.row > score) {
+        score = player.row;
+        if (score > bestScore) {
+            bestScore = score;
+            localStorage.setItem('tbg_crossy_best', bestScore);
+        }
+    }
+}
+
+function killPlayer(reason) {
+    if (state !== 'PLAYING') return;
+    state = 'GAMEOVER';
+    deathReason = reason;
+    playSFX('die');
+}
+
+// --- KEYBOARD & TOUCHSCREEN INPUTS ---
+window.addEventListener('keydown', e => {
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+    if ((state === 'TITLE' || state === 'GAMEOVER') && (e.code === 'Space' || e.code === 'Enter')) {
+        startGame(); return;
+    }
+    if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') hop(0, 1);
+    else if (e.code === 'ArrowDown' || e.code === 'KeyS') hop(0, -1);
+    else if (e.code === 'ArrowLeft' || e.code === 'KeyA') hop(-1, 0);
+    else if (e.code === 'ArrowRight' || e.code === 'KeyD') hop(1, 0);
+});
+
+let touchX = 0, touchY = 0;
+canvas.addEventListener('pointerdown', e => {
+    if (state === 'TITLE' || state === 'GAMEOVER') {
+        startGame();
+        return;
+    }
+    touchX = e.clientX;
+    touchY = e.clientY;
+});
+
+canvas.addEventListener('pointerup', e => {
+    if (state !== 'PLAYING') return;
+    const dx = e.clientX - touchX;
+    const dy = e.clientY - touchY;
+
+    // Tap = Hop Forward!
+    if (Math.hypot(dx, dy) < 22) {
+        hop(0, 1);
+        return;
+    }
+
+    if (Math.abs(dx) > Math.abs(dy)) {
+        hop(dx > 0 ? 1 : -1, 0);
+    } else {
+        hop(0, dy < 0 ? 1 : -1);
+    }
+});
+
+// --- UPDATE SIMULATION ---
+function update() {
+    if (state !== 'PLAYING') return;
+
+    // Smooth visual hop interpolation
+    player.y += (player.row - player.y) * 0.32;
+    if (player.hopAnim > 0) player.hopAnim = Math.max(0, player.hopAnim - 0.14);
+
+    // Camera scrolls steadily upward & catches up when player hops ahead
+    const targetCam = Math.max(camRow + 0.016, player.row - 3.2);
+    camRow += (targetCam - camRow) * 0.08;
+
+    // Fell off bottom of screen!
+    if (player.row < camRow - 1.3) {
+        killPlayer("SWEPT AWAY BY THE SCREEN!");
+        return;
+    }
+
+    // Generate upcoming lanes
+    const topRow = Math.ceil(camRow) + 14;
+    for (let r = Math.floor(camRow) - 2; r <= topRow; r++) {
+        const lane = getLane(r);
+
+        if (lane.type === 'road') {
+            lane.items.forEach(car => {
+                car.x += lane.speed;
+                if (lane.dir > 0 && car.x > COLS + 2) car.x = -car.len - 1;
+                if (lane.dir < 0 && car.x + car.len < -2) car.x = COLS + 1;
+
+                // Hit by car?
+                if (player.row === r && player.x + 0.35 > car.x && player.x - 0.35 < car.x + car.len) {
+                    killPlayer("SQUASHED BY NEON TRAFFIC!");
+                }
+            });
+        } else if (lane.type === 'river') {
+            let onLog = false;
+            lane.items.forEach(log => {
+                log.x += lane.speed;
+                if (lane.dir > 0 && log.x > COLS + 2) log.x = -log.len - 1;
+                if (lane.dir < 0 && log.x + log.len < -2) log.x = COLS + 1;
+
+                if (player.row === r && player.x + 0.3 > log.x && player.x - 0.3 < log.x + log.len) {
+                    onLog = true;
+                }
+            });
+
+            if (player.row === r) {
+                if (onLog) {
+                    player.x += lane.speed;
+                    player.col = Math.round(player.x);
+                    if (player.x < 0.4 || player.x > COLS - 1.4) {
+                        killPlayer("CARRIED OFF THE EDGE!");
+                    }
+                } else if (player.hopAnim < 0.25) {
+                    killPlayer("FELL INTO THE ELECTRIC RIVER!");
+                }
+            }
+        } else if (lane.type === 'rail') {
+            lane.timer++;
+            if (lane.timer === 150) {
+                lane.warning = true;
+                if (Math.abs(player.row - r) < 6) playSFX('train');
+            }
+            if (lane.timer === 200) {
+                lane.trainX = lane.dir > 0 ? -18 : COLS + 2;
+            }
+            if (lane.trainX !== null) {
+                lane.trainX += lane.dir * 0.85;
+                if (player.row === r && player.x + 0.35 > lane.trainX && player.x - 0.35 < lane.trainX + 16) {
+                    killPlayer("HIT BY HIGH-SPEED BULLET TRAIN!");
+                }
+                if ((lane.dir > 0 && lane.trainX > COLS + 4) || (lane.dir < 0 && lane.trainX + 16 < -4)) {
+                    lane.trainX = null;
+                    lane.warning = false;
+                    lane.timer = 0;
+                }
+            }
+        }
+    }
+}
+
+// --- RENDERER ---
+function rowToScreenY(r) {
+    return canvas.height - 95 - (r - camRow) * TILE_H;
+}
+
+function draw() {
+    const W = canvas.width;
+    const H = canvas.height;
+
+    ctx.fillStyle = '#030105';
+    ctx.fillRect(0, 0, W, H);
+
+    const startR = Math.floor(camRow) - 2;
+    const endR = Math.ceil(camRow) + 13;
+
+    // Draw Lanes from Top (Back) to Bottom (Front) for 2.5D Depth
+    for (let r = endR; r >= startR; r--) {
+        const lane = getLane(r);
+        const y = rowToScreenY(r);
+
+        if (lane.type === 'grass') {
+            ctx.fillStyle = r % 2 === 0 ? '#160829' : '#1e0b36';
+            ctx.fillRect(0, y, W, TILE_H);
+            ctx.strokeStyle = 'rgba(176, 38, 255, 0.18)';
+            ctx.strokeRect(0, y, W, TILE_H);
+
+            // Draw Neon Trees / Pillars
+            lane.trees.forEach(c => {
+                const tx = c * TILE_W + TILE_W / 2;
+                ctx.fillStyle = '#00ff66';
+                ctx.fillRect(tx - 18, y - 16, 36, 44);
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(tx - 18, y - 16, 36, 44);
+                ctx.fillStyle = '#008f39';
+                ctx.fillRect(tx - 18, y + 16, 36, 12);
+            });
+        } else if (lane.type === 'road') {
+            ctx.fillStyle = '#0b0612';
+            ctx.fillRect(0, y, W, TILE_H);
+
+            // Dashed Neon Lane Dividers
+            ctx.strokeStyle = 'rgba(224, 170, 255, 0.35)';
+            ctx.setLineDash([18, 18]);
+            ctx.beginPath();
+            ctx.moveTo(0, y); ctx.lineTo(W, y);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Draw Cars & Trucks
+            lane.items.forEach(car => {
+                const cx = car.x * TILE_W;
+                const cw = car.len * TILE_W;
+                ctx.fillStyle = car.color;
+                ctx.beginPath();
+                ctx.roundRect(cx, y - 8, cw, TILE_H - 4, 8);
+                ctx.fill();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Headlights
+                ctx.fillStyle = '#ffd700';
+                const hx = lane.dir > 0 ? cx + cw - 8 : cx + 2;
+                ctx.fillRect(hx, y + 4, 6, 8);
+                ctx.fillRect(hx, y + 22, 6, 8);
+            });
+        } else if (lane.type === 'river') {
+            ctx.fillStyle = '#041e3a';
+            ctx.fillRect(0, y, W, TILE_H);
+            ctx.strokeStyle = 'rgba(0, 229, 255, 0.25)';
+            ctx.strokeRect(0, y, W, TILE_H);
+
+            // Floating Logs
+            lane.items.forEach(log => {
+                const lx = log.x * TILE_W;
+                const lw = log.len * TILE_W;
+                ctx.fillStyle = '#8d4918';
+                ctx.beginPath();
+                ctx.roundRect(lx, y + 5, lw, TILE_H - 10, 8);
+                ctx.fill();
+                ctx.strokeStyle = '#ffd700';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            });
+        } else if (lane.type === 'rail') {
+            ctx.fillStyle = '#14091f';
+            ctx.fillRect(0, y, W, TILE_H);
+
+            // Steel Rails
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillRect(0, y + 10, W, 4);
+            ctx.fillRect(0, y + 32, W, 4);
+
+            // Flashing Red Warning Signal
+            if (lane.warning) {
+                ctx.fillStyle = Math.floor(Date.now() / 100) % 2 === 0 ? '#ff2a55' : '#4a0616';
+                ctx.beginPath();
+                ctx.arc(36, y + 24, 12, 0, Math.PI * 2);
+                ctx.arc(W - 36, y + 24, 12, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Bullet Train
+            if (lane.trainX !== null) {
+                const tx = lane.trainX * TILE_W;
+                const tw = 16 * TILE_W;
+                ctx.fillStyle = '#e2e8f0';
+                ctx.fillRect(tx, y - 14, tw, TILE_H + 6);
+                ctx.fillStyle = '#ff2a55';
+                ctx.fillRect(tx, y + 8, tw, 12);
+                ctx.strokeStyle = '#00e5ff';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(tx, y - 14, tw, TILE_H + 6);
+            }
+        }
+
+        // Draw Gold Coin
+        if (lane.coinCol !== -1) {
+            const coinX = lane.coinCol * TILE_W + TILE_W / 2;
+            const coinY = y + TILE_H / 2;
+            ctx.fillStyle = '#ffd700';
+            ctx.beginPath();
+            ctx.arc(coinX, coinY, 11, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+    }
+
+    // --- DRAW BLOCKY CHARACTER ---
+    const charStyle = CHARACTERS[selectedChar];
+    const px = player.x * TILE_W + TILE_W / 2;
+    const bounce = Math.sin(player.hopAnim * Math.PI) * 20;
+    const py = rowToScreenY(player.y) + TILE_H / 2 - bounce;
+
+    // Shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+    ctx.beginPath();
+    ctx.ellipse(px, rowToScreenY(player.y) + TILE_H * 0.72, 18, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 3D Blocky Body
+    ctx.fillStyle = charStyle.body;
+    ctx.beginPath();
+    ctx.roundRect(px - 16, py - 24, 32, 34, 7);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Crest / Hat
+    ctx.fillStyle = charStyle.crest;
+    ctx.fillRect(px - 8, py - 31, 16, 8);
+
+    // Eyes & Beak
+    ctx.fillStyle = '#030105';
+    ctx.fillRect(px - 9, py - 16, 4, 5);
+    ctx.fillRect(px + 5, py - 16, 4, 5);
+    ctx.fillStyle = charStyle.beak;
+    ctx.fillRect(px - 6, py - 10, 12, 6);
+
+    // --- HUD ---
+    ctx.fillStyle = 'rgba(10, 3, 18, 0.84)';
+    ctx.fillRect(16, 16, 220, 76);
+    ctx.strokeStyle = '#b026ff';
+    ctx.strokeRect(16, 16, 220, 76);
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = "900 22px 'Orbitron', sans-serif";
+    ctx.fillText(`SCORE: ${score}`, 28, 45);
+
+    ctx.fillStyle = '#ffd700';
+    ctx.font = "700 13px 'Orbitron', sans-serif";
+    ctx.fillText(`BEST: ${bestScore}  •  COINS: ${coins}`, 28, 72);
+
+    // Overlays
+    if (state === 'TITLE' || state === 'GAMEOVER') {
+        ctx.fillStyle = 'rgba(3, 1, 5, 0.85)';
+        ctx.fillRect(0, 0, W, H);
+        ctx.textAlign = 'center';
+
+        if (state === 'TITLE') {
+            ctx.fillStyle = '#00ff66';
+            ctx.font = "900 46px 'Orbitron'";
+            ctx.fillText("NEON CROSSY ROAD", W / 2, 200);
+            ctx.fillStyle = '#e0aaff';
+            ctx.font = "700 17px 'Orbitron'";
+            ctx.fillText("TAP TO HOP FORWARD • SWIPE LEFT, RIGHT OR BACK!", W / 2, 250);
+            ctx.fillStyle = '#ffd700';
+            ctx.font = "700 18px 'Orbitron'";
+            ctx.fillText("TAP SCREEN OR PRESS SPACE TO START", W / 2, 310);
+        } else {
+            ctx.fillStyle = '#ff2a55';
+            ctx.font = "900 44px 'Orbitron'";
+            ctx.fillText("GAME OVER", W / 2, 185);
+            ctx.fillStyle = '#cfa8ff';
+            ctx.font = "700 16px 'Orbitron'";
+            ctx.fillText(deathReason, W / 2, 225);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = "800 22px 'Orbitron'";
+            ctx.fillText(`SCORE: ${score}  •  BEST: ${bestScore}`, W / 2, 270);
+            ctx.fillStyle = '#00e5ff';
+            ctx.font = "700 18px 'Orbitron'";
+            ctx.fillText("TAP SCREEN OR PRESS SPACE TO HOP AGAIN", W / 2, 325);
+        }
+    }
+}
+
+function loop() {
+    update();
+    draw();
+    requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+</body>
+</html>
