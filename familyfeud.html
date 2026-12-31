@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FAMILY FEUD | THE BEST GAMES</title>
+    <link rel="preconnect" href="https://googleapis.com">
+    <link rel="preconnect" href="https://gstatic.com" crossorigin>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background-color: #030105; color: #ffffff;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            display: flex; flex-direction: column; align-items: center;
+            min-height: 100vh; padding: 14px;
+        }
+        .top-bar {
+            width: 100%; max-width: 880px; display: flex; flex-wrap: wrap;
+            justify-content: space-between; align-items: center; gap: 10px;
+            padding-bottom: 12px; border-bottom: 1px solid rgba(176, 38, 255, 0.35);
+            margin-bottom: 14px;
+        }
+        .btn {
+            text-decoration: none; color: #e0aaff; font-family: 'Orbitron', sans-serif;
+            font-size: 0.75rem; font-weight: 700; padding: 8px 14px;
+            border-radius: 8px; border: 1px solid rgba(176, 38, 255, 0.55);
+            background: rgba(18, 7, 29, 0.9); cursor: pointer; transition: 0.2s;
+        }
+        .btn:hover { color: #fff; border-color: #fff; box-shadow: 0 0 16px rgba(224, 170, 255, 0.8); }
+
+        /* Scoreboard Header */
+        .scoreboard {
+            width: 100%; max-width: 880px;
+            display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 12px;
+            margin-bottom: 14px; text-align: center;
+        }
+        .score-card {
+            background: rgba(18, 7, 29, 0.9); border: 2px solid #b026ff;
+            border-radius: 12px; padding: 10px;
+            box-shadow: 0 0 20px rgba(176, 38, 255, 0.25);
+        }
+        .score-card.bank {
+            border-color: #ffd700;
+            box-shadow: 0 0 24px rgba(255, 215, 0, 0.35);
+        }
+        .score-label {
+            font-family: 'Orbitron', sans-serif; font-size: 0.72rem;
+            color: #cfa8ff; letter-spacing: 1.5px;
+        }
+        .score-num {
+            font-family: 'Orbitron', sans-serif; font-size: 1.9rem;
+            font-weight: 900; color: #ffffff; margin-top: 2px;
+        }
+        .score-card.bank .score-num { color: #ffd700; }
+
+        /* Question Prompt */
+        .question-box {
+            width: 100%; max-width: 880px;
+            background: linear-gradient(135deg, #1b0930, #2e0f52);
+            border: 2px solid #e0aaff; border-radius: 14px;
+            padding: 16px 22px; text-align: center;
+            margin-bottom: 14px;
+            box-shadow: 0 0 28px rgba(176, 38, 255, 0.45);
+        }
+        .round-tag {
+            font-family: 'Orbitron', sans-serif; font-size: 0.72rem;
+            color: #00e5ff; letter-spacing: 2px; margin-bottom: 6px;
+        }
+        .question-text {
+            font-family: 'Orbitron', sans-serif; font-size: clamp(1rem, 2.2vw, 1.32rem);
+            font-weight: 800; line-height: 1.4;
+        }
+
+        /* 8-Slot Survey Board */
+        .survey-board {
+            width: 100%; max-width: 880px;
+            display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+            background: #0a0312; border: 3px solid #ffd700;
+            border-radius: 16px; padding: 14px;
+            box-shadow: 0 0 35px rgba(255, 215, 0, 0.3);
+            margin-bottom: 14px;
+        }
+        .answer-slot {
+            height: 56px; border-radius: 10px;
+            border: 2px solid rgba(176, 38, 255, 0.65);
+            background: linear-gradient(180deg, #1d0b33, #0f041c);
+            display: flex; align-items: center; justify-content: space-between;
+            overflow: hidden; position: relative;
+        }
+        .answer-slot.empty { opacity: 0.25; border-style: dashed; }
+        .slot-hidden {
+            width: 100%; height: 100%; display: flex;
+            align-items: center; justify-content: center;
+        }
+        .slot-badge {
+            width: 36px; height: 36px; border-radius: 50%;
+            background: #b026ff; border: 2px solid #ffffff;
+            font-family: 'Orbitron', sans-serif; font-weight: 900;
+            font-size: 1rem; display: flex; align-items: center; justify-content: center;
+        }
+        .slot-revealed {
+            width: 100%; height: 100%; display: none;
+            align-items: center; justify-content: space-between;
+            padding-left: 16px;
+            background: linear-gradient(90deg, #2a0e4d, #4c1885);
+            animation: flipIn 0.35s ease;
+        }
+        .answer-slot.revealed .slot-hidden { display: none; }
+        .answer-slot.revealed .slot-revealed { display: flex; }
+
+        @keyframes flipIn {
+            from { transform: rotateX(90deg); }
+            to { transform: rotateX(0deg); }
+        }
+
+        .ans-text {
+            font-family: 'Orbitron', sans-serif; font-weight: 800;
+            font-size: 0.9rem; letter-spacing: 1px; color: #ffffff;
+        }
+        .ans-pts {
+            height: 100%; width: 58px; background: #ffd700; color: #090311;
+            font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 1.15rem;
+            display: flex; align-items: center; justify-content: center;
+            border-left: 2px solid #ffffff;
+        }
+
+        /* Strikes & Podium Input */
+        .strikes-row {
+            display: flex; gap: 14px; justify-content: center; margin-bottom: 12px;
+        }
+        .strike-box {
+            width: 46px; height: 46px; border-radius: 10px;
+            border: 2px solid rgba(255, 42, 85, 0.35);
+            background: rgba(25, 6, 14, 0.85);
+            font-family: 'Orbitron', sans-serif; font-size: 1.5rem; font-weight: 900;
+            color: rgba(255, 42, 85, 0.25);
+            display: flex; align-items: center; justify-content: center;
+        }
+        .strike-box.active {
+            border-color: #ff2a55; color: #ff2a55;
+            background: rgba(255, 42, 85, 0.2);
+            box-shadow: 0 0 18px rgba(255, 42, 85, 0.7);
+        }
+
+        .podium-bar {
+            width: 100%; max-width: 880px;
+            display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;
+        }
+        input[type="text"] {
+            flex: 1; min-width: 240px; padding: 13px 18px;
+            border-radius: 10px; border: 2px solid #b026ff;
+            background: #12071d; color: #ffffff;
+            font-family: 'Orbitron', sans-serif; font-size: 0.95rem;
+            outline: none;
+        }
+        input[type="text"]:focus {
+            border-color: #00e5ff; box-shadow: 0 0 16px rgba(0, 229, 255, 0.45);
+        }
+        .submit-btn {
+            padding: 13px 24px; border-radius: 10px; border: none;
+            background: linear-gradient(90deg, #6a0dad, #b026ff);
+            color: #ffffff; font-family: 'Orbitron', sans-serif;
+            font-weight: 900; font-size: 0.88rem; cursor: pointer;
+            box-shadow: 0 0 18px rgba(176, 38, 255, 0.5);
+        }
+        .submit-btn:hover { box-shadow: 0 0 26px rgba(255, 255, 255, 0.85); }
+
+        .status-msg {
+            margin-top: 10px; font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem; color: #00ff66; text-align: center; min-height: 22px;
+        }
+
+        /* Giant Strike Flash Overlay */
+        .big-x {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            font-family: 'Orbitron', sans-serif; font-size: 9rem; font-weight: 900;
+            color: #ff2a55; text-shadow: 0 0 40px #ff2a55;
+            pointer-events: none; z-index: 50; display: none;
+        }
+
+        @media (max-width: 640px) {
+            .survey-board { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">
+        <a href="index.html" class="btn">← BACK TO HUB</a>
+        <div style="font-family:'Orbitron'; font-weight:900; font-size:1.15rem; letter-spacing:2px; color:#ffd700;">
+            🎤 NEON FAMILY FEUD
+        </div>
+        <button class="btn" id="new-match-btn">NEW MATCH</button>
+    </div>
+
+    <div class="scoreboard">
+        <div class="score-card">
+            <div class="score-label">YOUR FAMILY</div>
+            <div class="score-num" id="player-score">0</div>
+        </div>
+        <div class="score-card bank">
+            <div class="score-label">ROUND POT (<span id="mult-label">1X</span>)</div>
+            <div class="score-num" id="round-pot">0</div>
+        </div>
+        <div class="score-card">
+            <div class="score-label">RIVAL FAMILY</div>
+            <div class="score-num" id="cpu-score">0</div>
+        </div>
+    </div>
+
+    <div class="question-box">
+        <div class="round-tag" id="round-tag">ROUND 1 OF 4 • SURVEY OF 100 PEOPLE</div>
+        <div class="question-text" id="question-text">Loading survey...</div>
+    </div>
+
+    <div class="survey-board" id="survey-board"></div>
+
+    <div class="strikes-row">
+        <div class="strike-box" id="x1">✕</div>
+        <div class="strike-box" id="x2">✕</div>
+        <div class="strike-box" id="x3">✕</div>
+    </div>
+
+    <div class="podium-bar">
+        <input type="text" id="guess-input" placeholder="Type your survey answer..." autocomplete="off">
+        <button class="submit-btn" id="guess-btn">SURVEY SAYS!</button>
+        <button class="btn" id="next-round-btn" style="display:none; border-color:#00ff66; color:#00ff66;">NEXT ROUND →</button>
+    </div>
+
+    <div class="status-msg" id="status-msg"></div>
+    <div class="big-x" id="big-x">✕</div>
+
+<script>
+// --- GAME SHOW SOUND EFFECTS ---
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playSFX(type) {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+    if (type === 'ding') {
+        [880, 1318.5].forEach((f, idx) => {
+            const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+            osc.type = 'sine'; osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.frequency.setValueAtTime(f, now + idx * 0.06);
+            gain.gain.setValueAtTime(0.12, now + idx * 0.06);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.35);
+            osc.start(now + idx * 0.06); osc.stop(now + idx * 0.06 + 0.35);
+        });
+    } else if (type === 'strike') {
+        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+        osc.type = 'sawtooth'; osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.frequency.setValueAtTime(115, now);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+        osc.start(now); osc.stop(now + 0.45);
+    } else if (type === 'win') {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+            const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.type = 'triangle'; o.connect(g); g.connect(audioCtx.destination);
+            o.frequency.setValueAtTime(f, now + i * 0.09);
+            g.gain.setValueAtTime(0.11, now + i * 0.09);
+            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.4);
+            o.start(now + i * 0.09); o.stop(now + i * 0.09 + 0.4);
+        });
+    }
+}
+
+// --- SURVEY QUESTION BANK ---
+const SURVEYS = [
+    {
+        q: "Name something people forget to bring when they leave the house.",
+        answers: [
+            { text: "PHONE / CELLPHONE", pts: 38, keys: ["phone", "cell", "mobile", "iphone"] },
+            { text: "KEYS", pts: 26, keys: ["key", "keys"] },
+            { text: "WALLET / PURSE", pts: 20, keys: ["wallet", "purse", "money", "cash", "card"] },
+            { text: "SUNGLASSES / GLASSES", pts: 8, keys: ["glasses", "sunglasses"] },
+            { text: "WATER BOTTLE", pts: 5, keys: ["water", "drink", "bottle"] },
+            { text: "JACKET / UMBRELLA", pts: 3, keys: ["jacket", "coat", "umbrella", "hoodie"] }
+        ]
+    },
+    {
+        q: "Name a popular pizza topping.",
+        answers: [
+            { text: "PEPPERONI", pts: 42, keys: ["pepperoni"] },
+            { text: "EXTRA CHEESE", pts: 22, keys: ["cheese"] },
+            { text: "MUSHROOMS", pts: 14, keys: ["mushroom", "mushrooms"] },
+            { text: "SAUSAGE", pts: 11, keys: ["sausage"] },
+            { text: "PINEAPPLE", pts: 6, keys: ["pineapple"] },
+            { text: "OLIVES / PEPPERS", pts: 5, keys: ["olive", "olives", "pepper", "peppers", "onion"] }
+        ]
+    },
+    {
+        q: "Name something you do right before going to bed.",
+        answers: [
+            { text: "BRUSH TEETH", pts: 36, keys: ["brush", "teeth", "floss"] },
+            { text: "CHECK PHONE / SCROLL", pts: 25, keys: ["phone", "scroll", "tiktok", "social", "alarm"] },
+            { text: "WATCH TV / YOUTUBE", pts: 16, keys: ["tv", "watch", "youtube", "netflix", "show"] },
+            { text: "USE THE BATHROOM", pts: 12, keys: ["bathroom", "pee", "toilet", "washroom"] },
+            { text: "TURN OFF LIGHTS", pts: 6, keys: ["light", "lights", "lamp"] },
+            { text: "READ A BOOK", pts: 5, keys: ["read", "book"] }
+        ]
+    },
+    {
+        q: "Name a reason someone might be late for school or work.",
+        answers: [
+            { text: "OVERSLEPT / ALARM", pts: 40, keys: ["overslept", "sleep", "alarm", "woke", "tired"] },
+            { text: "TRAFFIC", pts: 28, keys: ["traffic", "jam", "road", "construction"] },
+            { text: "CAR TROUBLE / BUS", pts: 14, keys: ["car", "bus", "tire", "gas", "train", "missed"] },
+            { text: "BAD WEATHER", pts: 9, keys: ["weather", "snow", "rain", "storm", "ice"] },
+            { text: "LOST KEYS / PHONE", pts: 5, keys: ["lost", "keys", "phone", "wallet"] },
+            { text: "SICK / APPOINTMENT", pts: 4, keys: ["sick", "doctor", "dentist", "appointment"] }
+        ]
+    },
+    {
+        q: "Name an animal you would see at the zoo.",
+        answers: [
+            { text: "LION / TIGER", pts: 34, keys: ["lion", "tiger", "cat"] },
+            { text: "ELEPHANT", pts: 24, keys: ["elephant"] },
+            { text: "MONKEY / GORILLA", pts: 19, keys: ["monkey", "gorilla", "ape", "chimp"] },
+            { text: "GIRAFFE", pts: 11, keys: ["giraffe"] },
+            { text: "ZEBRA", pts: 7, keys: ["zebra"] },
+            { text: "BEAR / PENGUIN", pts: 5, keys: ["bear", "penguin", "polar"] }
+        ]
+    },
+    {
+        q: "Name something you find in a movie theater.",
+        answers: [
+            { text: "POPCORN", pts: 44, keys: ["popcorn"] },
+            { text: "BIG SCREEN", pts: 21, keys: ["screen", "projector"] },
+            { text: "SODA / CANDY", pts: 17, keys: ["soda", "drink", "candy", "snacks", "coke"] },
+            { text: "SEATS / RECLINERS", pts: 10, keys: ["seat", "seats", "chair", "recliner"] },
+            { text: "STICKY FLOORS", pts: 5, keys: ["sticky", "floor", "trash"] },
+            { text: "3D GLASSES", pts: 3, keys: ["3d", "glasses"] }
+        ]
+    },
+    {
+        q: "Name a famous video game character.",
+        answers: [
+            { text: "MARIO", pts: 41, keys: ["mario", "luigi"] },
+            { text: "SONIC THE HEDGEHOG", pts: 23, keys: ["sonic", "tails"] },
+            { text: "PIKACHU", pts: 15, keys: ["pikachu", "pokemon"] },
+            { text: "STEVE (MINECRAFT)", pts: 10, keys: ["steve", "minecraft", "creeper"] },
+            { text: "PAC-MAN", pts: 6, keys: ["pacman", "pac-man", "pac"] },
+            { text: "LINK / ZELDA", pts: 5, keys: ["link", "zelda"] }
+        ]
+    },
+    {
+        q: "Name something people bring to the beach.",
+        answers: [
+            { text: "TOWEL", pts: 35, keys: ["towel"] },
+            { text: "SUNSCREEN", pts: 27, keys: ["sunscreen", "lotion", "sunblock"] },
+            { text: "SWIMSUIT / SUNGLASSES", pts: 16, keys: ["swimsuit", "trunks", "bikini", "sunglasses"] },
+            { text: "UMBRELLA / CHAIR", pts: 11, keys: ["umbrella", "chair", "tent"] },
+            { text: "COOLER / DRINKS", pts: 6, keys: ["cooler", "water", "drinks", "food", "snacks"] },
+            { text: "BEACH BALL / TOYS", pts: 5, keys: ["ball", "bucket", "shovel", "toys", "surfboard"] }
+        ]
+    }
+];
+
+// --- GAME STATE ---
+let deck = [];
+let round = 1;
+const TOTAL_ROUNDS = 4;
+let playerScore = 0;
+let cpuScore = 0;
+let roundPot = 0;
+let strikes = 0;
+let currentSurvey = null;
+let revealed = [];
+let roundOver = false;
+
+const boardEl = document.getElementById('survey-board');
+const guessInput = document.getElementById('guess-input');
+const statusMsg = document.getElementById('status-msg');
+const nextRoundBtn = document.getElementById('next-round-btn');
+
+function startNewMatch() {
+    deck = [...SURVEYS].sort(() => Math.random() - 0.5);
+    round = 1;
+    playerScore = 0;
+    cpuScore = 0;
+    updateScoreboard();
+    loadRound();
+}
+
+function getMultiplier() {
+    if (round === 3) return 2;
+    if (round === 4) return 3;
+    return 1;
+}
+
+function loadRound() {
+    currentSurvey = deck[(round - 1) % deck.length];
+    revealed = Array(currentSurvey.answers.length).fill(false);
+    roundPot = 0;
+    strikes = 0;
+    roundOver = false;
+
+    const mult = getMultiplier();
+    document.getElementById('mult-label').textContent = `${mult}X`;
+    document.getElementById('round-tag').textContent = `ROUND ${round} OF ${TOTAL_ROUNDS} • ${mult > 1 ? mult + 'X POINTS!' : 'SINGLE POINTS'}`;
+    document.getElementById('question-text').textContent = currentSurvey.q;
+
+    nextRoundBtn.style.display = 'none';
+    guessInput.disabled = false;
+    guessInput.value = '';
+    guessInput.focus();
+    statusMsg.textContent = "Type your best guess and hit SURVEY SAYS!";
+    statusMsg.style.color = "#00e5ff";
+
+    renderStrikes();
+    renderBoard();
+    updateScoreboard();
+}
+
+function renderBoard() {
+    boardEl.innerHTML = '';
+    for (let i = 0; i < 8; i++) {
+        const slot = document.createElement('div');
+        const ans = currentSurvey.answers[i];
+
+        if (!ans) {
+            slot.className = 'answer-slot empty';
+        } else {
+            slot.className = 'answer-slot' + (revealed[i] ? ' revealed' : '');
+            slot.innerHTML = `
+                <div class="slot-hidden"><div class="slot-badge">${i + 1}</div></div>
+                <div class="slot-revealed">
+                    <span class="ans-text">${ans.text}</span>
+                    <span class="ans-pts">${ans.pts}</span>
+                </div>
+            `;
+        }
+        boardEl.appendChild(slot);
+    }
+}
+
+function renderStrikes() {
+    for (let i = 1; i <= 3; i++) {
+        document.getElementById(`x${i}`).classList.toggle('active', i <= strikes);
+    }
+}
+
+function updateScoreboard() {
+    document.getElementById('player-score').textContent = playerScore;
+    document.getElementById('cpu-score').textContent = cpuScore;
+    document.getElementById('round-pot').textContent = roundPot;
+}
+
+function triggerBigStrike() {
+    playSFX('strike');
+    const bx = document.getElementById('big-x');
+    bx.textContent = "✕".repeat(strikes);
+    bx.style.display = 'block';
+    setTimeout(() => { bx.style.display = 'none'; }, 750);
+}
+
+function submitGuess() {
+    if (roundOver) return;
+    const raw = guessInput.value.trim().toLowerCase();
+    if (!raw) return;
+    guessInput.value = '';
+
+    // Check against unrevealed answers
+    const mult = getMultiplier();
+    let matchedIdx = -1;
+
+    currentSurvey.answers.forEach((ans, idx) => {
+        if (revealed[idx]) return;
+        const cleanAns = ans.text.toLowerCase();
+        if (cleanAns.includes(raw) && raw.length >= 3) matchedIdx = idx;
+        else if (ans.keys.some(k => raw.includes(k) || k.includes(raw) && raw.length >= 4)) matchedIdx = idx;
+    });
+
+    if (matchedIdx !== -1) {
+        // CORRECT ANSWER!
+        revealed[matchedIdx] = true;
+        const ptsWon = currentSurvey.answers[matchedIdx].pts * mult;
+        roundPot += ptsWon;
+        playSFX('ding');
+        renderBoard();
+        updateScoreboard();
+        statusMsg.textContent = `SURVEY SAYS: ${currentSurvey.answers[matchedIdx].text} (+${ptsWon})!`;
+        statusMsg.style.color = "#00ff66";
+
+        // Check if entire board cleared
+        if (revealed.every(Boolean)) {
+            finishRound(true);
+        }
+    } else {
+        // STRIKE!
+        strikes++;
+        renderStrikes();
+        triggerBigStrike();
+        statusMsg.textContent = `STRIKE ${strikes}! Not on the board!`;
+        statusMsg.style.color = "#ff2a55";
+
+        if (strikes >= 3) {
+            // Rival Family Steal Attempt (45% chance CPU steals!)
+            roundOver = true;
+            guessInput.disabled = true;
+            setTimeout(() => {
+                const cpuSteals = Math.random() < 0.45 && roundPot > 0;
+                if (cpuSteals) {
+                    cpuScore += roundPot;
+                    statusMsg.textContent = `3 STRIKES! RIVAL FAMILY STOLE THE ${roundPot} POINTS!`;
+                    statusMsg.style.color = "#ff2a55";
+                } else {
+                    playerScore += roundPot;
+                    statusMsg.textContent = `RIVAL MISSED THE STEAL! YOU KEEP THE ${roundPot} POINTS!`;
+                    statusMsg.style.color = "#00ff66";
+                }
+                revealed = revealed.map(() => true);
+                renderBoard();
+                updateScoreboard();
+                showNextButton();
+            }, 1000);
+        }
+    }
+}
+
+function finishRound(playerWon) {
+    roundOver = true;
+    guessInput.disabled = true;
+    if (playerWon) {
+        playerScore += roundPot;
+        playSFX('win');
+        statusMsg.textContent = `BOARD CLEARED! YOUR FAMILY WINS +${roundPot} POINTS!`;
+        statusMsg.style.color = "#ffd700";
+    }
+    updateScoreboard();
+    showNextButton();
+}
+
+function showNextButton() {
+    nextRoundBtn.style.display = 'inline-block';
+    nextRoundBtn.textContent = round < TOTAL_ROUNDS ? `ROUND ${round + 1} →` : `FINAL RESULTS 🏆`;
+}
+
+nextRoundBtn.onclick = () => {
+    if (round < TOTAL_ROUNDS) {
+        round++;
+        loadRound();
+    } else {
+        playSFX('win');
+        const wonMatch = playerScore >= cpuScore;
+        document.getElementById('round-tag').textContent = "FINAL SCOREBOARD";
+        document.getElementById('question-text').textContent = wonMatch
+            ? `🏆 YOUR FAMILY WINS THE FEUD (${playerScore} to ${cpuScore})!`
+            : `RIVAL FAMILY WON (${cpuScore} to ${playerScore}) — HIT NEW MATCH!`;
+        statusMsg.textContent = "Click NEW MATCH in the top-right to play another 4 rounds!";
+        statusMsg.style.color = "#ffd700";
+        nextRoundBtn.style.display = 'none';
+    }
+};
+
+document.getElementById('guess-btn').onclick = submitGuess;
+guessInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') submitGuess();
+});
+document.getElementById('new-match-btn').onclick = startNewMatch;
+
+startNewMatch();
+</script>
+</body>
+</html>
