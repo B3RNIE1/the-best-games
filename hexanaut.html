@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HEXANAUT.IO | THE BEST GAMES</title>
+    <link rel="preconnect" href="https://googleapis.com">
+    <link rel="preconnect" href="https://gstatic.com" crossorigin>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background-color: #030105;
+            color: #ffffff;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Floating Top-Left Hub Button */
+        .back-btn {
+            position: fixed;
+            top: 14px;
+            left: 14px;
+            z-index: 20;
+            text-decoration: none;
+            color: #e0aaff;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 8px 14px;
+            border-radius: 8px;
+            border: 1px solid rgba(176, 38, 255, 0.6);
+            background: rgba(14, 5, 24, 0.88);
+            box-shadow: 0 0 12px rgba(176, 38, 255, 0.35);
+            transition: all 0.2s ease;
+        }
+
+        .back-btn:hover {
+            color: #fff;
+            border-color: #fff;
+            box-shadow: 0 0 18px rgba(224, 170, 255, 0.85);
+        }
+
+        /* Start / Game Over Overlay */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(3, 1, 5, 0.84);
+            backdrop-filter: blur(6px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 15;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .overlay.hidden { display: none; }
+
+        .modal-box {
+            max-width: 440px;
+            width: 100%;
+            padding: 30px;
+            border-radius: 18px;
+            background: rgba(16, 6, 28, 0.95);
+            border: 2px solid #b026ff;
+            box-shadow: 0 0 40px rgba(176, 38, 255, 0.55);
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            font-size: 2.2rem;
+            letter-spacing: 3px;
+            margin-bottom: 8px;
+            text-shadow: 0 0 18px #b026ff;
+        }
+
+        .sub {
+            color: #cfa8ff;
+            font-size: 0.9rem;
+            margin-bottom: 20px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 10px;
+            border: 1px solid #b026ff;
+            background: #0a0312;
+            color: #fff;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.95rem;
+            text-align: center;
+            outline: none;
+            margin-bottom: 14px;
+        }
+
+        .color-row {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .swatch {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+
+        .swatch.active {
+            border-color: #ffffff;
+            transform: scale(1.2);
+            box-shadow: 0 0 12px #ffffff;
+        }
+
+        .play-btn {
+            width: 100%;
+            padding: 14px;
+            border-radius: 10px;
+            border: none;
+            background: linear-gradient(90deg, #6a0dad, #b026ff);
+            color: #fff;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            font-size: 1rem;
+            letter-spacing: 2px;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(176, 38, 255, 0.55);
+        }
+
+        .play-btn:hover {
+            box-shadow: 0 0 28px rgba(255, 255, 255, 0.85);
+        }
+
+        .stats-summary {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.95rem;
+            color: #00ff66;
+            margin-bottom: 18px;
+            line-height: 1.7;
+        }
+    </style>
+</head>
+<body>
+
+    <a href="index.html" class="back-btn">← HUB</a>
+    <canvas id="arena"></canvas>
+
+    <!-- Title / Respawn Modal -->
+    <div class="overlay" id="menu-overlay">
+        <div class="modal-box">
+            <h1 id="modal-title">HEXANAUT.IO</h1>
+            <p class="sub" id="modal-sub">Steer with Mouse or Arrow/WASD Keys. Loop back to capture hexes &amp; slice enemy trails!</p>
+            <div class="stats-summary" id="death-stats" style="display:none;"></div>
+            <input type="text" id="player-name" maxlength="14" value="NEON KING" placeholder="Enter Nickname">
+            <div class="color-row" id="color-picker"></div>
+            <button class="play-btn" id="start-btn">ENTER ARENA</button>
+        </div>
+    </div>
+
+<script>
+const canvas = document.getElementById('arena');
+const ctx = canvas.getContext('2d');
+
+function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// --- NEON COLOR PALETTES ---
+const PALETTES = [
+    { name: 'Purple', main: '#b026ff', fill: 'rgba(176, 38, 255, 0.34)', trail: '#e0aaff' },
+    { name: 'Cyan',   main: '#00e5ff', fill: 'rgba(0, 229, 255, 0.32)',  trail: '#99f3ff' },
+    { name: 'Pink',   main: '#ff2a85', fill: 'rgba(255, 42, 133, 0.32)', trail: '#ff99c2' },
+    { name: 'Green',  main: '#00ff66', fill: 'rgba(0, 255, 102, 0.30)',  trail: '#99ffbb' },
+    { name: 'Gold',   main: '#ffd700', fill: 'rgba(255, 215, 0, 0.30)',   trail: '#fff099' },
+    { name: 'Orange', main: '#ff6b00', fill: 'rgba(255, 107, 0, 0.32)',  trail: '#ffb880' }
+];
+
+const BOT_NAMES = ["VIPER", "SHADOW", "NOVA", "BLITZ", "PHANTOM", "ZERO", "KRAKEN", "GLITCH", "APEX", "CYBER"];
+
+let selectedPaletteIdx = 0;
+const pickerEl = document.getElementById('color-picker');
+PALETTES.forEach((p, idx) => {
+    const sw = document.createElement('div');
+    sw.className = 'swatch' + (idx === 0 ? ' active' : '');
+    sw.style.background = p.main;
+    sw.onclick = () => {
+        document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+        sw.classList.add('active');
+        selectedPaletteIdx = idx;
+    };
+    pickerEl.appendChild(sw);
+});
+
+// --- HEXAGONAL GRID MATH (Pointy-Top Axial Coordinates) ---
+const HEX_SIZE = 22;
+const MAP_RADIUS = 26; // 26 rings of hexes (~2,107 total hexes!)
+const SQRT3 = Math.sqrt(3);
+
+function hexKey(q, r) { return `${q},${r}`; }
+
+function hexToPixel(q, r) {
+    const x = HEX_SIZE * (SQRT3 * q + (SQRT3 / 2) * r);
+    const y = HEX_SIZE * (1.5 * r);
+    return { x, y };
+}
+
+function pixelToHex(x, y) {
+    const q = ((SQRT3 / 3) * x - (1 / 3) * y) / HEX_SIZE;
+    const r = ((2 / 3) * y) / HEX_SIZE;
+    return axialRound(q, r);
+}
+
+function axialRound(q, r) {
+    let x = q, z = r, y = -x - z;
+    let rx = Math.round(x), ry = Math.round(y), rz = Math.round(z);
+    const xDiff = Math.abs(rx - x);
+    const yDiff = Math.abs(ry - y);
+    const zDiff = Math.abs(rz - z);
+    if (xDiff > yDiff && xDiff > zDiff) rx = -ry - rz;
+    else if (yDiff > zDiff) ry = -rx - rz;
+    else rz = -rx - ry;
+    return { q: rx, r: rz };
+}
+
+function hexDistance(q1, r1, q2, r2) {
+    return (Math.abs(q1 - q2) + Math.abs(q1 + r1 - q2 - r2) + Math.abs(r1 - r2)) / 2;
+}
+
+const HEX_DIRS = [[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
+
+// --- GAME WORLD STATE ---
+let hexMap = new Map(); // key -> { q, r, owner: entityId | null, trail: entityId | null }
+let totalArenaHexes = 0;
+let entities = [];
+let totems = [];
+let particles = [];
+let state = 'MENU'; // MENU, PLAYING
+let mouseAngle = 0;
+let usingKeyboard = false;
+const keys = {};
+
+window.addEventListener('mousemove', (e) => {
+    usingKeyboard = false;
+    const dx = e.clientX - canvas.width / 2;
+    const dy = e.clientY - canvas.height / 2;
+    if (Math.hypot(dx, dy) > 8) mouseAngle = Math.atan2(dy, dx);
+});
+
+window.addEventListener('keydown', (e) => {
+    keys[e.code] = true;
+    if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD'].includes(e.code)) {
+        usingKeyboard = true;
+    }
+});
+window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+function buildArenaGrid() {
+    hexMap.clear();
+    for (let q = -MAP_RADIUS; q <= MAP_RADIUS; q++) {
+        const r1 = Math.max(-MAP_RADIUS, -q - MAP_RADIUS);
+        const r2 = Math.min(MAP_RADIUS, -q + MAP_RADIUS);
+        for (let r = r1; r <= r2; r++) {
+            hexMap.set(hexKey(q, r), { q, r, owner: null, trail: null });
+        }
+    }
+    totalArenaHexes = hexMap.size;
+}
+
+function spawnTotems() {
+    const spots = [
+        { q: -12, r: 0,  type: 'SPEED', color: '#00e5ff', label: '⚡ SPEED' },
+        { q: 12,  r: 0,  type: 'SPY',   color: '#ffd700', label: '👁️ SPY' },
+        { q: 0,   r: -12,type: 'LASER', color: '#ff2a85', label: '🔫 LASER' },
+        { q: 0,   r: 12, type: 'SLOW',  color: '#00ff66', label: '❄️ SLOW' }
+    ];
+    totems = spots.map(s => ({ ...s, owner: null, laserTimer: 0 }));
+}
+
+function createEntity(id, name, palette, isPlayer) {
+    // Pick a spawn spot not overlapping existing territories
+    let sq = 0, sr = 0;
+    for (let attempt = 0; attempt < 60; attempt++) {
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 6 + Math.random() * (MAP_RADIUS - 7);
+        const pt = pixelToHex(Math.cos(angle) * dist * HEX_SIZE * 1.6, Math.sin(angle) * dist * HEX_SIZE * 1.6);
+        if (hexDistance(0, 0, pt.q, pt.r) <= MAP_RADIUS - 3) {
+            const cell = hexMap.get(hexKey(pt.q, pt.r));
+            if (cell && !cell.owner) { sq = pt.q; sr = pt.r; break; }
+        }
+    }
+
+    const pos = hexToPixel(sq, sr);
+    const ent = {
+        id, name, palette, isPlayer,
+        x: pos.x, y: pos.y,
+        angle: Math.random() * Math.PI * 2,
+        alive: true,
+        kills: 0,
+        hexCount: 0,
+        trailHexes: [],
+        lastHexKey: hexKey(sq, sr),
+        aiState: 'EXPAND',
+        aiTimer: 0,
+        aiTargetAngle: Math.random() * Math.PI * 2
+    };
+
+    // Claim starting 7-hex cluster
+    claimRadius(ent, sq, sr, 1);
+    return ent;
+}
+
+function claimRadius(ent, cq, cr, rad) {
+    for (let dq = -rad; dq <= rad; dq++) {
+        for (let dr = Math.max(-rad, -dq - rad); dr <= Math.min(rad, -dq + rad); dr++) {
+            const cell = hexMap.get(hexKey(cq + dq, cr + dr));
+            if (cell) cell.owner = ent.id;
+        }
+    }
+}
+
+// --- FLOOD-FILL TERRITORY CAPTURE ---
+function captureTerritory(ent) {
+    // 1. Convert all trail hexes into owned territory
+    for (const key of ent.trailHexes) {
+        const cell = hexMap.get(key);
+        if (cell) {
+            cell.owner = ent.id;
+            cell.trail = null;
+        }
+    }
+    ent.trailHexes = [];
+
+    // 2. Flood-fill from the outside edge of the arena across all non-owned hexes
+    const visited = new Set();
+    const queue = [];
+
+    hexMap.forEach((cell, key) => {
+        if (hexDistance(0, 0, cell.q, cell.r) === MAP_RADIUS && cell.owner !== ent.id) {
+            visited.add(key);
+            queue.push(cell);
+        }
+    });
+
+    while (queue.length > 0) {
+        const cur = queue.shift();
+        for (const [dq, dr] of HEX_DIRS) {
+            const nk = hexKey(cur.q + dq, cur.r + dr);
+            if (!visited.has(nk)) {
+                const nCell = hexMap.get(nk);
+                if (nCell && nCell.owner !== ent.id) {
+                    visited.add(nk);
+                    queue.push(nCell);
+                }
+            }
+        }
+    }
+
+    // 3. Any hex not reached from outside is enclosed inside the loop -> CAPTURE IT!
+    let capturedCount = 0;
+    hexMap.forEach((cell, key) => {
+        if (!visited.has(key) && cell.owner !== ent.id) {
+            cell.owner = ent.id;
+            if (cell.trail === ent.id) cell.trail = null;
+            capturedCount++;
+        }
+    });
+
+    if (capturedCount > 0) {
+        spawnBurst(ent.x, ent.y, ent.palette.main, Math.min(28, 8 + capturedCount));
+    }
+}
+
+function eliminateEntity(victim, killer) {
+    if (!victim.alive) return;
+    victim.alive = false;
+    if (killer && killer.id !== victim.id) killer.kills++;
+
+    spawnBurst(victim.x, victim.y, victim.palette.main, 30);
+
+    // Clear victim's territory and trails (or transfer to killer!)
+    hexMap.forEach(cell => {
+        if (cell.trail === victim.id) cell.trail = null;
+        if (cell.owner === victim.id) {
+            cell.owner = killer ? killer.id : null;
+        }
+    });
+
+    if (victim.isPlayer) {
+        const pct = ((victim.hexCount / totalArenaHexes) * 100).toFixed(1);
+        document.getElementById('modal-title').textContent = "ELIMINATED!";
+        document.getElementById('modal-sub').textContent = killer ? `Sliced by ${killer.name}` : "Hit the Arena Wall!";
+        const ds = document.getElementById('death-stats');
+        ds.style.display = 'block';
+        ds.innerHTML = `TERRITORY: ${pct}%<br>ELIMINATIONS: ${victim.kills}`;
+        document.getElementById('start-btn').textContent = "PLAY AGAIN";
+        document.getElementById('menu-overlay').classList.remove('hidden');
+        state = 'MENU';
+    } else {
+        // Respawn a new bot after 2 seconds so arena stays lively
+        setTimeout(() => {
+            if (state !== 'PLAYING') return;
+            const idx = entities.findIndex(e => e.id === victim.id);
+            if (idx !== -1) {
+                const pal = PALETTES[(victim.id + 1) % PALETTES.length];
+                const bName = BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)];
+                entities[idx] = createEntity(victim.id, bName, pal, false);
+            }
+        }, 2000);
+    }
+}
+
+function spawnBurst(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = 2 + Math.random() * 5;
+        particles.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: 25 + Math.random() * 15, color });
+    }
+}
+
+function startMatch() {
+    buildArenaGrid();
+    spawnTotems();
+    particles = [];
+    entities = [];
+
+    const pName = document.getElementById('player-name').value.trim() || "PLAYER";
+    entities.push(createEntity(1, pName, PALETTES[selectedPaletteIdx], true));
+
+    // Spawn 7 AI Bots
+    for (let i = 0; i < 7; i++) {
+        const pal = PALETTES[(selectedPaletteIdx + i + 1) % PALETTES.length];
+        entities.push(createEntity(i + 2, BOT_NAMES[i], pal, false));
+    }
+
+    document.getElementById('menu-overlay').classList.add('hidden');
+    state = 'PLAYING';
+}
+
+document.getElementById('start-btn').addEventListener('click', startMatch);
+
+// --- UPDATE SIMULATION ---
+function update() {
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx; p.y += p.vy; p.life--;
+        if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    if (state !== 'PLAYING') return;
+
+    // Update Totem Ownership & Laser Totem Attacks
+    totems.forEach(t => {
+        const cell = hexMap.get(hexKey(t.q, t.r));
+        t.owner = cell ? cell.owner : null;
+
+        if (t.type === 'LASER' && t.owner) {
+            t.laserTimer++;
+            if (t.laserTimer % 95 === 0) {
+                const tPos = hexToPixel(t.q, t.r);
+                const ownerEnt = entities.find(e => e.id === t.owner);
+                for (const other of entities) {
+                    if (other.alive && other.id !== t.owner && Math.hypot(other.x - tPos.x, other.y - tPos.y) < 160) {
+                        spawnBurst(other.x, other.y, '#ff2a85', 20);
+                        eliminateEntity(other, ownerEnt);
+                        break;
+                    }
+                }
+            }
+        }
+    });
+
+    // Update All Entities (Player + Bots)
+    entities.forEach(ent => {
+        if (!ent.alive) return;
+
+        // Steering
+        if (ent.isPlayer) {
+            if (usingKeyboard) {
+                let kx = 0, ky = 0;
+                if (keys['ArrowLeft'] || keys['KeyA']) kx -= 1;
+                if (keys['ArrowRight'] || keys['KeyD']) kx += 1;
+                if (keys['ArrowUp'] || keys['KeyW']) ky -= 1;
+                if (keys['ArrowDown'] || keys['KeyS']) ky += 1;
+                if (kx !== 0 || ky !== 0) mouseAngle = Math.atan2(ky, kx);
+            }
+            // Smooth turn toward target angle
+            let diff = mouseAngle - ent.angle;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            ent.angle += diff * 0.18;
+        } else {
+            runBotAI(ent);
+        }
+
+        // Check Totem Speed / Slow Modifiers
+        let speed = 3.25;
+        const hasSpeed = totems.some(t => t.type === 'SPEED' && t.owner === ent.id);
+        if (hasSpeed) speed *= 1.24;
+
+        const slowTotem = totems.find(t => t.type === 'SLOW' && t.owner && t.owner !== ent.id);
+        if (slowTotem) {
+            const sPos = hexToPixel(slowTotem.q, slowTotem.r);
+            if (Math.hypot(ent.x - sPos.x, ent.y - sPos.y) < 180) speed *= 0.72;
+        }
+
+        ent.x += Math.cos(ent.angle) * speed;
+        ent.y += Math.sin(ent.angle) * speed;
+
+        const curHex = pixelToHex(ent.x, ent.y);
+        const key = hexKey(curHex.q, curHex.r);
+        const cell = hexMap.get(key);
+
+        // Out of Bounds Check
+        if (!cell) {
+            eliminateEntity(ent, null);
+            return;
+        }
+
+        if (key !== ent.lastHexKey) {
+            ent.lastHexKey = key;
+
+            // Check if stepping on ANY active trail!
+            if (cell.trail !== null) {
+                if (cell.trail === ent.id) {
+                    // Hit own trail -> eliminate self!
+                    eliminateEntity(ent, null);
+                    return;
+                } else {
+                    // Sliced an enemy's trail -> ELIMINATE THEM!
+                    const victim = entities.find(e => e.id === cell.trail);
+                    if (victim) eliminateEntity(victim, ent);
+                }
+            }
+
+            if (cell.owner === ent.id) {
+                // Returned to own territory -> Close loop!
+                if (ent.trailHexes.length > 0) {
+                    captureTerritory(ent);
+                }
+            } else {
+                // Outside own territory -> Leave glowing trail
+                cell.trail = ent.id;
+                ent.trailHexes.push(key);
+            }
+        }
+    });
+
+    // Recalculate Territory Counts
+    entities.forEach(e => e.hexCount = 0);
+    hexMap.forEach(cell => {
+        if (cell.owner) {
+            const ent = entities.find(e => e.id === cell.owner);
+            if (ent) ent.hexCount++;
+        }
+    });
+
+    // Check 100% Arena Conquest Win
+    const player = entities.find(e => e.isPlayer);
+    if (player && player.alive && player.hexCount >= totalArenaHexes * 0.98) {
+        document.getElementById('modal-title').textContent = "ARENA CONQUERED!";
+        document.getElementById('modal-sub').textContent = "You reached 100% Map Control!";
+        document.getElementById('death-stats').style.display = 'block';
+        document.getElementById('death-stats').innerHTML = `FINAL CONTROL: 100%<br>ELIMINATIONS: ${player.kills}`;
+        document.getElementById('start-btn').textContent = "PLAY AGAIN";
+        document.getElementById('menu-overlay').classList.remove('hidden');
+        state = 'MENU';
+    }
+}
+
+function runBotAI(bot) {
+    bot.aiTimer++;
+    const curHex = pixelToHex(bot.x, bot.y);
+    const distFromCenter = hexDistance(0, 0, curHex.q, curHex.r);
+
+    // Avoid outer wall
+    if (distFromCenter >= MAP_RADIUS - 3) {
+        bot.aiTargetAngle = Math.atan2(-bot.y, -bot.x);
+    } else if (bot.trailHexes.length > 14) {
+        // Head back home to secure loop
+        let homeX = 0, homeY = 0, count = 0;
+        hexMap.forEach(c => {
+            if (c.owner === bot.id && count < 10) {
+                const p = hexToPixel(c.q, c.r);
+                homeX += p.x; homeY += p.y; count++;
+            }
+        });
+        if (count > 0) bot.aiTargetAngle = Math.atan2(homeY / count - bot.y, homeX / count - bot.x);
+    } else if (bot.aiTimer % 32 === 0) {
+        bot.aiTargetAngle += (Math.random() - 0.5) * 1.8;
+    }
+
+    let diff = bot.aiTargetAngle - bot.angle;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    bot.angle += diff * 0.14;
+}
+
+// --- RENDERING ---
+function drawHexagon(cx, cy, size, fill, stroke, lineWidth = 1) {
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+        const ang = (Math.PI / 180) * (60 * i - 30);
+        const vx = cx + size * Math.cos(ang);
+        const vy = cy + size * Math.sin(ang);
+        if (i === 0) ctx.moveTo(vx, vy);
+        else ctx.lineTo(vx, vy);
+    }
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth; ctx.stroke(); }
+}
+
+function draw() {
+    ctx.fillStyle = '#030105';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const player = entities.find(e => e.isPlayer) || entities[0];
+    const camX = player ? player.x : 0;
+    const camY = player ? player.y : 0;
+
+    ctx.save();
+    ctx.translate(canvas.width / 2 - camX, canvas.height / 2 - camY);
+
+    // Viewport Culling Bounds
+    const viewW = canvas.width / 2 + HEX_SIZE * 3;
+    const viewH = canvas.height / 2 + HEX_SIZE * 3;
+
+    // 1. Draw Visible Hex Grid, Territories & Trails
+    hexMap.forEach(cell => {
+        const pos = hexToPixel(cell.q, cell.r);
+        if (Math.abs(pos.x - camX) > viewW || Math.abs(pos.y - camY) > viewH) return;
+
+        let fill = '#0b0514';
+        let stroke = 'rgba(176, 38, 255, 0.16)';
+
+        if (cell.owner) {
+            const ownerEnt = entities.find(e => e.id === cell.owner);
+            if (ownerEnt) {
+                fill = ownerEnt.palette.fill;
+                stroke = ownerEnt.palette.main;
+            }
+        }
+
+        drawHexagon(pos.x, pos.y, HEX_SIZE - 1, fill, stroke, 1.2);
+
+        // Glowing Trail Overlay
+        if (cell.trail) {
+            const trailEnt = entities.find(e => e.id === cell.trail);
+            if (trailEnt) {
+                drawHexagon(pos.x, pos.y, HEX_SIZE * 0.62, trailEnt.palette.trail, '#ffffff', 1);
+            }
+        }
+    });
+
+    // 2. Draw Totems
+    totems.forEach(t => {
+        const pos = hexToPixel(t.q, t.r);
+        if (Math.abs(pos.x - camX) > viewW || Math.abs(pos.y - camY) > viewH) return;
+
+        ctx.save();
+        ctx.shadowColor = t.color;
+        ctx.shadowBlur = 18;
+        drawHexagon(pos.x, pos.y, HEX_SIZE * 0.85, t.color, '#ffffff', 2);
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#ffffff';
+        ctx.font = "900 10px 'Orbitron', sans-serif";
+        ctx.textAlign = 'center';
+        ctx.fillText(t.type, pos.x, pos.y - 26);
+        ctx.restore();
+    });
+
+    // 3. Draw Player & Bot Avatars
+    entities.forEach(ent => {
+        if (!ent.alive) return;
+        ctx.save();
+        ctx.translate(ent.x, ent.y);
+
+        // Glow Head
+        ctx.shadowColor = ent.palette.main;
+        ctx.shadowBlur = 20;
+        ctx.fillStyle = ent.palette.main;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Direction Pointer
+        ctx.rotate(ent.angle);
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(10, 0); ctx.lineTo(3, -4); ctx.lineTo(3, 4);
+        ctx.fill();
+        ctx.restore();
+
+        // Nickname Tag
+        ctx.fillStyle = '#ffffff';
+        ctx.font = "700 11px 'Orbitron', sans-serif";
+        ctx.textAlign = 'center';
+        ctx.fillText(ent.name, ent.x, ent.y - 22);
+    });
+
+    ctx.restore();
+
+    // --- HUD OVERLAYS ---
+    if (state === 'PLAYING' && player) {
+        // Top Center Territory Progress Bar
+        const pct = Math.min(100, (player.hexCount / totalArenaHexes) * 100);
+        const barW = 280;
+        const bx = canvas.width / 2 - barW / 2;
+        ctx.fillStyle = 'rgba(14, 5, 24, 0.85)';
+        ctx.strokeStyle = '#b026ff';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(bx, 14, barW, 32, 10); ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = player.palette.main;
+        ctx.beginPath(); ctx.roundRect(bx + 3, 17, (barW - 6) * (pct / 100), 26, 8); ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = "900 13px 'Orbitron', sans-serif";
+        ctx.textAlign = 'center';
+        ctx.fillText(`TERRITORY: ${pct.toFixed(1)}%  |  KILLS: ${player.kills}`, canvas.width / 2, 35);
+
+        // Top-Right Live Leaderboard
+        const sorted = [...entities].filter(e => e.alive).sort((a, b) => b.hexCount - a.hexCount).slice(0, 5);
+        const lbX = canvas.width - 215;
+        ctx.fillStyle = 'rgba(14, 5, 24, 0.82)';
+        ctx.strokeStyle = 'rgba(176, 38, 255, 0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.roundRect(lbX, 14, 200, 145, 12); ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = '#cfa8ff';
+        ctx.font = "800 11px 'Orbitron', sans-serif";
+        ctx.textAlign = 'left';
+        ctx.fillText('LEADERBOARD', lbX + 12, 34);
+
+        sorted.forEach((e, idx) => {
+            const epct = ((e.hexCount / totalArenaHexes) * 100).toFixed(1);
+            ctx.fillStyle = e.isPlayer ? '#00ff66' : e.palette.main;
+            ctx.font = e.isPlayer ? "900 11px 'Orbitron'" : "700 11px 'Orbitron'";
+            ctx.fillText(`#${idx + 1} ${e.name.slice(0, 9)}`, lbX + 12, 56 + idx * 21);
+            ctx.textAlign = 'right';
+            ctx.fillText(`${epct}%`, lbX + 188, 56 + idx * 21);
+            ctx.textAlign = 'left';
+        });
+
+        // Bottom-Right Radar Minimap
+        const mmR = 64;
+        const mmX = canvas.width - mmR - 18;
+        const mmY = canvas.height - mmR - 18;
+        ctx.fillStyle = 'rgba(10, 3, 18, 0.88)';
+        ctx.strokeStyle = '#b026ff';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(mmX, mmY, mmR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        const hasSpy = totems.some(t => t.type === 'SPY' && t.owner === player.id);
+        const scale = (mmR - 8) / (MAP_RADIUS * HEX_SIZE * 1.75);
+
+        hexMap.forEach(cell => {
+            if (!cell.owner) return;
+            if (cell.owner !== player.id && !hasSpy) return;
+            const ownerEnt = entities.find(e => e.id === cell.owner);
+            if (!ownerEnt) return;
+            const p = hexToPixel(cell.q, cell.r);
+            ctx.fillStyle = ownerEnt.palette.main;
+            ctx.fillRect(mmX + p.x * scale - 1, mmY + p.y * scale - 1, 2.2, 2.2);
+        });
+
+        // Player Dot on Minimap
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(mmX + player.x * scale, mmY + player.y * scale, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+    }
+}
+
+function loop() {
+    update();
+    draw();
+    requestAnimationFrame(loop);
+}
+
+buildArenaGrid();
+loop();
+</script>
+</body>
+</html>
