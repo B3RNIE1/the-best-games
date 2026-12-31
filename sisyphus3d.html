@@ -84,7 +84,6 @@
 const canvas = document.getElementById('sisyphus3d');
 const ctx = canvas.getContext('2d');
 
-// --- WEB AUDIO SFX ---
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 function playSFX(type) {
     if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -110,7 +109,6 @@ function playSFX(type) {
     }
 }
 
-// --- LONGER 2,500M SUMMIT ---
 const SUMMIT = 2500;
 const CHECKPOINTS = [500, 1000, 1500, 2000];
 
@@ -121,14 +119,8 @@ let fallsCount = 0;
 let activeCheckpoint = 0;
 
 const boulder = {
-    x: 0,
-    z: 0,
-    vx: 0,
-    vz: 0,
-    rotX: 0,
-    rotZ: 0,
-    fallY: 0,
-    stamina: 100
+    x: 0, z: 0, vx: 0, vz: 0,
+    rotX: 0, rotZ: 0, fallY: 0, stamina: 100
 };
 
 let obstacles = [];
@@ -191,7 +183,7 @@ function showBanner(txt) {
 
 function generateMountain() {
     obstacles = [];
-    for (let z = 55; z < SUMMIT - 35; z += 34) {
+    for (let z = 60; z < SUMMIT - 40; z += 36) {
         const difficulty = z / SUMMIT;
         const roll = Math.random();
 
@@ -253,20 +245,20 @@ function triggerFall(reason) {
     }, 1200);
 }
 
-// --- HIGH-VISIBILITY 3D PROJECTION ---
+// --- WIDE-ANGLE ZOOMED-OUT 3D CAMERA PROJECTION ---
 function project3D(worldX, distAhead, extraY = 0) {
     const W = canvas.width;
     const H = canvas.height;
-    const fov = 330;
-    const camZ = 16;
+    // Pulled camera far back (camZ = 38) with wide FOV so you can see the entire hill ahead!
+    const fov = 260;
+    const camZ = 38;
     const depth = distAhead + camZ;
     if (depth <= 1) return null;
 
     const scale = fov / depth;
-    // Higher camera elevation so the mountain path ahead stretches clearly into view
-    const slopeRise = distAhead * 14.5;
+    const slopeRise = distAhead * 16.5;
     const screenX = W / 2 + worldX * 265 * scale;
-    const screenY = H * 0.88 - slopeRise * (scale * 0.18) - extraY * scale;
+    const screenY = H * 0.90 - slopeRise * (scale * 0.16) - extraY * scale;
 
     return { x: screenX, y: screenY, scale };
 }
@@ -275,7 +267,6 @@ function getPathHalfWidth(z) {
     return Math.max(0.60, 1.0 - (z / SUMMIT) * 0.36);
 }
 
-// --- UPDATE LOOP ---
 function update() {
     if (bannerTimer > 0) bannerTimer--;
 
@@ -290,7 +281,6 @@ function update() {
 
     const slopeGravity = 0.13 + (boulder.z / SUMMIT) * 0.08;
 
-    // Heavier, longer uphill push speed
     if (input.push && boulder.stamina > 0) {
         const pushPower = 0.25;
         boulder.vz += (pushPower - boulder.vz) * 0.10;
@@ -301,13 +291,11 @@ function update() {
         boulder.stamina = Math.min(100, boulder.stamina + 0.45);
     }
 
-    // Steering Left / Right
     const steerAcc = 0.0052;
     if (input.left) boulder.vx -= steerAcc;
     if (input.right) boulder.vx += steerAcc;
     boulder.vx *= 0.88;
 
-    // Wind Gust Zones
     windForce = 0;
     for (const ob of obstacles) {
         if (ob.type === 'wind' && Math.abs(ob.z - boulder.z) < 9) {
@@ -348,7 +336,6 @@ function update() {
         return;
     }
 
-    // Obstacle Collisions (Tightened hitbox to match smaller boulder)
     for (const ob of obstacles) {
         if (ob.vx) {
             ob.x += ob.vx;
@@ -387,7 +374,6 @@ function update() {
     }
 }
 
-// --- 3D RENDERER ---
 function draw() {
     const W = canvas.width;
     const H = canvas.height;
@@ -399,20 +385,20 @@ function draw() {
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, H);
 
-    // Distant Summit Peak
+    // Distant Mountain Peak Silhouette
     const summitProg = boulder.z / SUMMIT;
-    const peakY = 120 + (1 - summitProg) * 90;
-    ctx.fillStyle = 'rgba(176, 38, 255, 0.22)';
+    const peakY = 95 + (1 - summitProg) * 85;
+    ctx.fillStyle = 'rgba(176, 38, 255, 0.2)';
     ctx.beginPath();
-    ctx.moveTo(W * 0.15, H);
+    ctx.moveTo(W * 0.12, H);
     ctx.lineTo(W * 0.5, peakY);
-    ctx.lineTo(W * 0.85, H);
+    ctx.lineTo(W * 0.88, H);
     ctx.fill();
 
-    // Draw 3D Mountain Ramp Segments (Extended View Distance)
-    const viewDist = 175;
-    const step = 5;
-    const startZ = Math.floor(boulder.z / step) * step - 10;
+    // Extended View Distance (420m ahead so the entire hill is visible!)
+    const viewDist = 420;
+    const step = 6;
+    const startZ = Math.floor(boulder.z / step) * step - 12;
 
     for (let z = startZ + viewDist; z >= startZ; z -= step) {
         if (z < 0 || z > SUMMIT + 20) continue;
@@ -442,16 +428,16 @@ function draw() {
         ctx.fill();
 
         ctx.strokeStyle = isSummitTile ? '#ffffff' : '#b026ff';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.moveTo(p1L.x, p1L.y); ctx.lineTo(p2L.x, p2L.y);
         ctx.moveTo(p1R.x, p1R.y); ctx.lineTo(p2R.x, p2R.y);
         ctx.stroke();
     }
 
-    // Draw 3D Obstacles
+    // Draw 3D Obstacles across the whole visible hill
     const visibleObs = obstacles
-        .filter(o => o.z >= boulder.z - 4 && o.z <= boulder.z + viewDist)
+        .filter(o => o.z >= boulder.z - 6 && o.z <= boulder.z + viewDist)
         .sort((a, b) => b.z - a.z);
 
     for (const ob of visibleObs) {
@@ -460,7 +446,7 @@ function draw() {
         if (!center) continue;
 
         if (ob.type === 'spike') {
-            const sz = 24 * center.scale;
+            const sz = 28 * center.scale;
             ctx.fillStyle = '#ff2a55';
             ctx.beginPath();
             ctx.moveTo(center.x - sz, center.y);
@@ -468,11 +454,11 @@ function draw() {
             ctx.lineTo(center.x + sz, center.y);
             ctx.fill();
             ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 1.5;
+            ctx.lineWidth = 1.2;
             ctx.stroke();
         } else if (ob.type === 'pillar') {
-            const pw = 22 * center.scale;
-            const ph = 54 * center.scale;
+            const pw = 26 * center.scale;
+            const ph = 62 * center.scale;
             ctx.fillStyle = '#00e5ff';
             ctx.fillRect(center.x - pw / 2, center.y - ph, pw, ph);
             ctx.strokeStyle = '#ffffff';
@@ -483,10 +469,10 @@ function draw() {
         }
     }
 
-    // --- COMPACT 3D BOULDER & SISYPHUS (CLEAR VIEW AHEAD!) ---
-    const bPos = project3D(boulder.x, 3, boulder.fallY);
+    // --- ZOOMED-OUT 3D BOULDER & SISYPHUS ---
+    const bPos = project3D(boulder.x, 0, boulder.fallY);
     if (bPos) {
-        const rad = 23 * bPos.scale; // Compact radius so the road ahead is wide open!
+        const rad = 32 * bPos.scale; // Scales down naturally with the pulled-back camera!
         const bx = bPos.x;
         const by = bPos.y - rad * 0.85;
 
@@ -507,7 +493,6 @@ function draw() {
         ctx.arc(bx, by, rad, 0, Math.PI * 2);
         ctx.fill();
 
-        // Spinning Latitude Band
         ctx.save();
         ctx.beginPath();
         ctx.arc(bx, by, rad, 0, Math.PI * 2);
@@ -522,23 +507,23 @@ function draw() {
         ctx.restore();
 
         ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 1.8;
+        ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.arc(bx, by, rad, 0, Math.PI * 2);
         ctx.stroke();
 
-        // Compact Sisyphus Figure Pushing Behind Boulder
+        // Sisyphus Pushing Behind Boulder
         if (state !== 'FALLING') {
-            const lean = input.push ? -7 : 0;
+            const lean = input.push ? -6 : 0;
             ctx.fillStyle = '#00ff66';
             ctx.beginPath();
             ctx.moveTo(bx - 4, bPos.y + 6);
             ctx.lineTo(bx + 4, bPos.y + 6);
-            ctx.lineTo(bx + 3, bPos.y - 16 + lean);
-            ctx.lineTo(bx - 3, bPos.y - 16 + lean);
+            ctx.lineTo(bx + 3, bPos.y - 15 + lean);
+            ctx.lineTo(bx - 3, bPos.y - 15 + lean);
             ctx.fill();
             ctx.beginPath();
-            ctx.arc(bx, bPos.y - 21 + lean, 5, 0, Math.PI * 2);
+            ctx.arc(bx, bPos.y - 20 + lean, 4.5, 0, Math.PI * 2);
             ctx.fill();
         }
     }
