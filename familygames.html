@@ -8,170 +8,96 @@
     <link rel="preconnect" href="https://gstatic.com" crossorigin>
     <link href="https://googleapis.com" rel="stylesheet">
     <style>
-        :root {
-            --bg-black: #030105;
-            --neon-purple: #b026ff;
-            --neon-glow: #e0aaff;
-            --card-bg: rgba(18, 7, 29, 0.9);
-        }
-
-        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; touch-action: manipulation; }
-
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; touch-action: none; }
         body {
-            background-color: var(--bg-black);
-            color: #ffffff;
+            background-color: #030105; color: #ffffff;
             font-family: 'Plus Jakarta Sans', sans-serif;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            min-height: 100vh;
-            padding: 14px;
+            display: flex; flex-direction: column; align-items: center;
+            min-height: 100vh; padding: 12px;
         }
-
         .top-bar {
-            width: 100%; max-width: 980px;
-            display: flex; flex-wrap: wrap;
+            width: 100%; max-width: 980px; display: flex; flex-wrap: wrap;
             justify-content: space-between; align-items: center; gap: 10px;
-            padding-bottom: 12px; border-bottom: 1px solid rgba(176, 38, 255, 0.4);
-            margin-bottom: 14px;
+            padding-bottom: 10px; border-bottom: 1px solid rgba(176, 38, 255, 0.4);
+            margin-bottom: 10px;
         }
-
         .btn {
-            text-decoration: none; color: #e0aaff;
-            font-family: 'Orbitron', sans-serif; font-size: 0.76rem; font-weight: 700;
-            padding: 9px 14px; border-radius: 10px;
-            border: 1px solid rgba(176, 38, 255, 0.55);
-            background: var(--card-bg); cursor: pointer; transition: 0.2s;
+            text-decoration: none; color: #e0aaff; font-family: 'Orbitron', sans-serif;
+            font-size: 0.72rem; font-weight: 700; padding: 8px 12px; border-radius: 10px;
+            border: 1px solid rgba(176, 38, 255, 0.55); background: rgba(18, 7, 29, 0.9);
+            cursor: pointer; transition: 0.2s; touch-action: manipulation;
         }
-
         .btn:hover, .btn.active {
             color: #fff; border-color: #ffd700;
             background: linear-gradient(90deg, #6a0dad, #b026ff);
             box-shadow: 0 0 16px rgba(176, 38, 255, 0.65);
         }
-
         select {
             background: #12071d; color: #ffd700; border: 1px solid #ffd700;
-            padding: 8px 12px; border-radius: 10px;
-            font-family: 'Orbitron', sans-serif; font-size: 0.78rem; font-weight: 800;
-            outline: none; cursor: pointer;
+            padding: 7px 10px; border-radius: 10px; font-family: 'Orbitron', sans-serif;
+            font-size: 0.76rem; font-weight: 800; outline: none; cursor: pointer;
         }
-
-        /* Player Roster Bar */
         .players-bar {
-            width: 100%; max-width: 980px;
-            display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
-            margin-bottom: 14px;
+            width: 100%; max-width: 980px; display: flex; flex-wrap: wrap;
+            gap: 8px; justify-content: center; margin-bottom: 10px;
         }
-
         .player-pill {
-            padding: 8px 14px; border-radius: 12px;
-            background: rgba(16, 6, 28, 0.85);
-            border: 2px solid var(--p-col);
-            font-family: 'Orbitron', sans-serif; font-size: 0.78rem; font-weight: 800;
-            display: flex; align-items: center; gap: 8px;
-            opacity: 0.55; transition: 0.2s;
+            padding: 6px 12px; border-radius: 10px; background: rgba(16, 6, 28, 0.85);
+            border: 2px solid var(--p-col); font-family: 'Orbitron', sans-serif;
+            font-size: 0.75rem; font-weight: 800; display: flex; align-items: center;
+            gap: 7px; opacity: 0.55; transition: 0.2s;
         }
-
         .player-pill.turn {
-            opacity: 1;
-            transform: scale(1.06);
-            box-shadow: 0 0 18px var(--p-col);
-            background: rgba(34, 14, 56, 0.95);
+            opacity: 1; transform: scale(1.06);
+            box-shadow: 0 0 16px var(--p-col); background: rgba(34, 14, 56, 0.95);
         }
-
-        .p-dot {
-            width: 12px; height: 12px; border-radius: 50%;
-            background: var(--p-col);
-        }
-
-        /* Game Mode Tabs */
-        .mode-tabs {
-            display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
-            margin-bottom: 14px;
-        }
-
-        /* Main Arena Box */
+        .p-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--p-col); }
+        .mode-tabs { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 12px; }
         .arena-box {
-            width: 100%; max-width: 980px;
-            background: var(--card-bg);
-            border: 2px solid #b026ff;
-            border-radius: 18px;
-            padding: 18px;
+            width: 100%; max-width: 980px; background: rgba(18, 7, 29, 0.9);
+            border: 2px solid #b026ff; border-radius: 18px; padding: 16px;
             box-shadow: 0 0 38px rgba(176, 38, 255, 0.4);
             display: flex; flex-direction: column; align-items: center;
         }
-
-        /* --- MODE 1: SNAKES & LADDERS --- */
-        .board-wrap {
-            display: flex; flex-wrap: wrap; gap: 20px;
-            align-items: center; justify-content: center; width: 100%;
-        }
-
-        canvas#boardCanvas {
-            border: 2px solid #ffd700; border-radius: 12px;
-            background: #090312; max-width: 88vw; max-height: 62vh;
-        }
-
-        .dice-panel {
-            display: flex; flex-direction: column; align-items: center;
-            gap: 14px; min-width: 220px; text-align: center;
-        }
-
+        canvas { border: 2px solid #ffd700; border-radius: 12px; background: #090312; max-width: 90vw; max-height: 60vh; }
         .dice-btn {
-            width: 110px; height: 110px; border-radius: 22px;
+            width: 100px; height: 100px; border-radius: 20px;
             background: linear-gradient(145deg, #b026ff, #6a0dad);
-            border: 3px solid #ffffff;
-            box-shadow: 0 0 28px rgba(176, 38, 255, 0.75);
+            border: 3px solid #ffffff; box-shadow: 0 0 24px rgba(176, 38, 255, 0.75);
             color: #ffffff; font-family: 'Orbitron', sans-serif;
-            font-size: 2.8rem; font-weight: 900;
-            cursor: pointer; transition: transform 0.12s ease;
+            font-size: 2.5rem; font-weight: 900; cursor: pointer; touch-action: manipulation;
         }
-
-        .dice-btn:active { transform: scale(0.92) rotate(12deg); }
-
-        /* --- MODE 2: TOUCHSCREEN REFLEX SHOWDOWN --- */
         .reflex-grid {
             width: 100%; display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-            gap: 14px; margin-top: 12px;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px; margin-top: 10px;
         }
-
         .tap-pad {
-            height: 155px; border-radius: 16px;
-            border: 3px solid var(--p-col);
-            background: rgba(14, 5, 24, 0.9);
-            display: flex; flex-direction: column;
-            align-items: center; justify-content: center;
-            font-family: 'Orbitron', sans-serif;
-            cursor: pointer; transition: 0.1s;
+            height: 140px; border-radius: 16px; border: 3px solid var(--p-col);
+            background: rgba(14, 5, 24, 0.9); display: flex; flex-direction: column;
+            align-items: center; justify-content: center; font-family: 'Orbitron', sans-serif;
+            cursor: pointer; touch-action: manipulation;
         }
-
-        .tap-pad:active { transform: scale(0.96); }
-
-        /* --- MODE 3: HOT POTATO PASS --- */
         .bomb-circle {
-            width: 170px; height: 170px; border-radius: 50%;
-            border: 4px solid #ff2a55;
+            width: 150px; height: 150px; border-radius: 50%; border: 4px solid #ff2a55;
             background: radial-gradient(circle, #3b0818, #120308);
-            box-shadow: 0 0 35px rgba(255, 42, 85, 0.65);
-            display: flex; flex-direction: column;
-            align-items: center; justify-content: center;
-            margin: 14px 0;
-            animation: pulseBomb 0.6s infinite alternate;
+            box-shadow: 0 0 30px rgba(255, 42, 85, 0.65);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            margin: 10px auto;
         }
-
-        @keyframes pulseBomb {
-            from { transform: scale(1); }
-            to { transform: scale(1.06); }
-        }
-
-        .pass-btn {
-            padding: 16px 36px; border-radius: 14px; border: 2px solid #fff;
+        .action-big {
+            padding: 14px 28px; border-radius: 12px; border: 2px solid #fff;
             background: linear-gradient(90deg, #008f39, #00ff66);
             color: #030105; font-family: 'Orbitron', sans-serif;
-            font-size: 1.15rem; font-weight: 900; cursor: pointer;
-            box-shadow: 0 0 24px rgba(0, 255, 102, 0.6);
+            font-size: 0.95rem; font-weight: 900; cursor: pointer; touch-action: manipulation;
+        }
+        .tug-arena {
+            width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px;
+        }
+        .tug-pad {
+            height: 210px; border-radius: 16px; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; font-family: 'Orbitron', sans-serif;
+            cursor: pointer; touch-action: manipulation;
         }
     </style>
 </head>
@@ -179,8 +105,8 @@
 
     <div class="top-bar">
         <a href="index.html" class="btn">← BACK TO HUB</a>
-        <div style="font-family:'Orbitron'; font-weight:900; font-size:1.1rem; color:#ffd700; letter-spacing:2px;">
-            👨‍👩‍👧‍👦 FAMILY PARTY HUB
+        <div style="font-family:'Orbitron'; font-weight:900; font-size:1.05rem; color:#ffd700; letter-spacing:2px;">
+            👨‍👩‍👧‍👦 FAMILY PARTY HUB (6 GAMES)
         </div>
         <select id="player-count">
             <option value="2">2 Players</option>
@@ -195,8 +121,11 @@
 
     <div class="mode-tabs">
         <button class="btn active" data-mode="board">🎲 1. SNAKES &amp; LADDERS</button>
-        <button class="btn" data-mode="reflex">👆 2. TOUCHSCREEN TAP DUEL</button>
-        <button class="btn" data-mode="potato">💣 3. HOT POTATO PASS</button>
+        <button class="btn" data-mode="reflex">👆 2. TAP DUEL</button>
+        <button class="btn" data-mode="potato">💣 3. HOT POTATO</button>
+        <button class="btn" data-mode="hockey">🏒 4. TOUCH AIR HOCKEY</button>
+        <button class="btn" data-mode="draw">🎨 5. PICTIONARY</button>
+        <button class="btn" data-mode="tug">🪢 6. TUG-OF-WAR</button>
     </div>
 
     <div class="arena-box" id="arena-box"></div>
@@ -208,21 +137,21 @@ function playSFX(type) {
     const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
     osc.connect(gain); gain.connect(audioCtx.destination);
     if (type === 'tap') {
-        osc.type = 'triangle'; osc.frequency.setValueAtTime(520, now); osc.frequency.exponentialRampToValueAtTime(920, now + 0.1);
-        gain.gain.setValueAtTime(0.1, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-        osc.start(now); osc.stop(now + 0.11);
+        osc.type = 'triangle'; osc.frequency.setValueAtTime(520, now); osc.frequency.exponentialRampToValueAtTime(920, now + 0.08);
+        gain.gain.setValueAtTime(0.08, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.start(now); osc.stop(now + 0.09);
     } else if (type === 'boom') {
-        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(140, now); osc.frequency.linearRampToValueAtTime(35, now + 0.45);
-        gain.gain.setValueAtTime(0.18, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
-        osc.start(now); osc.stop(now + 0.48);
+        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(140, now); osc.frequency.linearRampToValueAtTime(35, now + 0.42);
+        gain.gain.setValueAtTime(0.16, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+        osc.start(now); osc.stop(now + 0.45);
     } else if (type === 'win') {
         [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
             const o = audioCtx.createOscillator(), g = audioCtx.createGain();
             o.type = 'triangle'; o.connect(g); g.connect(audioCtx.destination);
-            o.frequency.setValueAtTime(f, now + i * 0.08);
-            g.gain.setValueAtTime(0.11, now + i * 0.08);
-            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.35);
-            o.start(now + i * 0.08); o.stop(now + i * 0.08 + 0.35);
+            o.frequency.setValueAtTime(f, now + i * 0.07);
+            g.gain.setValueAtTime(0.1, now + i * 0.07);
+            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.3);
+            o.start(now + i * 0.07); o.stop(now + i * 0.07 + 0.3);
         });
     }
 }
@@ -236,25 +165,23 @@ const PLAYER_DEFS = [
     { name: "P6", color: "#ff6b00" }
 ];
 
-let numPlayers = 4;
-let players = [];
-let activeMode = 'board';
-let turnIdx = 0;
+let numPlayers = 4, players = [], activeMode = 'board', turnIdx = 0;
+let activeLoopId = null, activeTimers = [];
 
 const playerCountSelect = document.getElementById('player-count');
 const playersBar = document.getElementById('players-bar');
 const arenaBox = document.getElementById('arena-box');
 
+function cleanupMode() {
+    if (activeLoopId) { cancelAnimationFrame(activeLoopId); activeLoopId = null; }
+    activeTimers.forEach(t => { clearTimeout(t); clearInterval(t); });
+    activeTimers = [];
+}
+
 function initPlayers() {
     players = [];
     for (let i = 0; i < numPlayers; i++) {
-        players.push({
-            id: i,
-            name: PLAYER_DEFS[i].name,
-            color: PLAYER_DEFS[i].color,
-            pos: 1,      // For Snakes & Ladders (1..100)
-            wins: 0      // Party Stars won across mini-games
-        });
+        players.push({ id: i, name: PLAYER_DEFS[i].name, color: PLAYER_DEFS[i].color, pos: 1, wins: 0 });
     }
     turnIdx = 0;
     renderPlayersBar();
@@ -263,323 +190,442 @@ function initPlayers() {
 
 function renderPlayersBar() {
     playersBar.innerHTML = '';
+    const turnModes = ['board', 'potato', 'draw'];
     players.forEach((p, idx) => {
         const pill = document.createElement('div');
-        pill.className = 'player-pill' + (idx === turnIdx && activeMode !== 'reflex' ? ' turn' : '');
+        pill.className = 'player-pill' + (idx === turnIdx && turnModes.includes(activeMode) ? ' turn' : '');
         pill.style.setProperty('--p-col', p.color);
         pill.innerHTML = `<span class="p-dot"></span><span>${p.name}</span><span style="color:#ffd700;">★${p.wins}</span>`;
         playersBar.appendChild(pill);
     });
 }
 
-// --- MODE 1: NEON SNAKES & LADDERS (1-100) ---
-const JUMPS = {
-    // Ladders (Bottom -> Top)
-    4: 25, 13: 46, 33: 49, 42: 63, 50: 69, 62: 81, 74: 92,
-    // Snakes (Head -> Tail)
-    27: 5, 40: 3, 43: 18, 54: 31, 66: 45, 76: 58, 89: 53, 99: 41
-};
+// ==========================================
+// 1. SNAKES & LADDERS
+// ==========================================
+const JUMPS = { 4: 25, 13: 46, 33: 49, 42: 63, 50: 69, 62: 81, 74: 92, 27: 5, 40: 3, 43: 18, 54: 31, 66: 45, 76: 58, 89: 53, 99: 41 };
 
 function getTileCenter(tileNum, size) {
-    const cell = size / 10;
-    const idx = tileNum - 1;
-    const rowFromBottom = Math.floor(idx / 10);
-    const colRaw = idx % 10;
-    const col = rowFromBottom % 2 === 0 ? colRaw : (9 - colRaw);
-    const row = 9 - rowFromBottom;
+    const cell = size / 10, idx = tileNum - 1, rowFromBottom = Math.floor(idx / 10), colRaw = idx % 10;
+    const col = rowFromBottom % 2 === 0 ? colRaw : (9 - colRaw), row = 9 - rowFromBottom;
     return { x: col * cell + cell / 2, y: row * cell + cell / 2 };
 }
 
 function renderBoardGame() {
     const curP = players[turnIdx];
     arenaBox.innerHTML = `
-        <div class="board-wrap">
-            <canvas id="boardCanvas" width="460" height="460"></canvas>
-            <div class="dice-panel">
-                <div style="font-family:'Orbitron'; font-size:0.85rem; color:#cfa8ff;">CURRENT TURN</div>
-                <div id="turn-name" style="font-family:'Orbitron'; font-size:1.6rem; font-weight:900; color:${curP.color};">${curP.name}</div>
+        <div style="display:flex; flex-wrap:wrap; gap:20px; align-items:center; justify-content:center; width:100%;">
+            <canvas id="boardCanvas" width="430" height="430"></canvas>
+            <div style="display:flex; flex-direction:column; align-items:center; gap:12px; min-width:210px; text-align:center;">
+                <div style="font-family:'Orbitron'; font-size:0.8rem; color:#cfa8ff;">CURRENT TURN</div>
+                <div id="turn-name" style="font-family:'Orbitron'; font-size:1.5rem; font-weight:900; color:${curP.color};">${curP.name}</div>
                 <button class="dice-btn" id="roll-btn">🎲</button>
-                <div id="board-status" style="font-family:'Orbitron'; font-size:0.82rem; color:#00ff66; min-height:38px;">
-                    Tap the Dice to Roll!
-                </div>
+                <div id="board-status" style="font-family:'Orbitron'; font-size:0.8rem; color:#00ff66; min-height:38px;">Tap Dice to Roll!</div>
                 <button class="btn" id="reset-board-btn">RESET BOARD</button>
             </div>
         </div>
     `;
-
     drawBoardCanvas();
 
     document.getElementById('roll-btn').onclick = () => {
-        const p = players[turnIdx];
-        const roll = Math.floor(Math.random() * 6) + 1;
-        const btn = document.getElementById('roll-btn');
-        btn.textContent = roll;
+        const p = players[turnIdx], roll = Math.floor(Math.random() * 6) + 1;
+        document.getElementById('roll-btn').textContent = roll;
         playSFX('tap');
 
-        let nextPos = p.pos + roll;
-        let msg = `${p.name} rolled a ${roll}!`;
-
-        if (nextPos > 100) {
-            msg = `${p.name} rolled ${roll} (Needs exact roll to 100!)`;
-        } else {
+        let nextPos = p.pos + roll, msg = `${p.name} rolled a ${roll}!`;
+        if (nextPos > 100) msg = `${p.name} needs exact roll to 100!`;
+        else {
             p.pos = nextPos;
             if (JUMPS[p.pos]) {
                 const dest = JUMPS[p.pos];
-                if (dest > p.pos) {
-                    msg = `${p.name} climbed a LADDER to ${dest}! 🚀`;
-                    playSFX('win');
-                } else {
-                    msg = `${p.name} hit a SNAKE down to ${dest}! 🐍`;
-                    playSFX('boom');
-                }
+                msg = dest > p.pos ? `${p.name} climbed LADDER to ${dest}! 🚀` : `${p.name} hit SNAKE to ${dest}! 🐍`;
+                playSFX(dest > p.pos ? 'win' : 'boom');
                 p.pos = dest;
             }
         }
-
         drawBoardCanvas();
         document.getElementById('board-status').textContent = msg;
 
         if (p.pos === 100) {
-            p.wins++;
-            playSFX('win');
-            document.getElementById('board-status').textContent = `🏆 ${p.name} WINS THE BOARD!`;
-            renderPlayersBar();
-            return;
+            p.wins++; playSFX('win');
+            document.getElementById('board-status').textContent = `🏆 ${p.name} WINS!`;
+            renderPlayersBar(); return;
         }
-
         turnIdx = (turnIdx + 1) % numPlayers;
         renderPlayersBar();
-        const nextP = players[turnIdx];
-        const tn = document.getElementById('turn-name');
-        tn.textContent = nextP.name;
-        tn.style.color = nextP.color;
+        const nextP = players[turnIdx], tn = document.getElementById('turn-name');
+        tn.textContent = nextP.name; tn.style.color = nextP.color;
     };
 
     document.getElementById('reset-board-btn').onclick = () => {
-        players.forEach(p => p.pos = 1);
-        turnIdx = 0;
-        renderPlayersBar();
-        renderBoardGame();
+        players.forEach(p => p.pos = 1); turnIdx = 0; renderPlayersBar(); renderBoardGame();
     };
 }
 
 function drawBoardCanvas() {
-    const c = document.getElementById('boardCanvas');
-    if (!c) return;
-    const ctx = c.getContext('2d');
-    const S = c.width;
-    const cell = S / 10;
-
+    const c = document.getElementById('boardCanvas'); if (!c) return;
+    const ctx = c.getContext('2d'), S = c.width, cell = S / 10;
     ctx.clearRect(0, 0, S, S);
-
-    // Draw 100 Tiles
     for (let n = 1; n <= 100; n++) {
-        const pt = getTileCenter(n, S);
-        const x = pt.x - cell / 2;
-        const y = pt.y - cell / 2;
+        const pt = getTileCenter(n, S), x = pt.x - cell / 2, y = pt.y - cell / 2;
         ctx.fillStyle = n % 2 === 0 ? '#160826' : '#240e3d';
         ctx.fillRect(x, y, cell, cell);
-        ctx.strokeStyle = 'rgba(176, 38, 255, 0.3)';
-        ctx.strokeRect(x, y, cell, cell);
-
+        ctx.strokeStyle = 'rgba(176, 38, 255, 0.3)'; ctx.strokeRect(x, y, cell, cell);
         ctx.fillStyle = n === 100 ? '#ffd700' : 'rgba(255,255,255,0.45)';
-        ctx.font = "700 10px 'Orbitron'";
-        ctx.fillText(n, x + 4, y + 12);
+        ctx.font = "700 10px 'Orbitron'"; ctx.fillText(n, x + 4, y + 12);
     }
-
-    // Draw Ladders (Green) & Snakes (Red)
-    Object.entries(JUMPS).forEach(([fromStr, to]) => {
-        const from = parseInt(fromStr);
-        const p1 = getTileCenter(from, S);
-        const p2 = getTileCenter(to, S);
-        ctx.strokeStyle = to > from ? '#00ff66' : '#ff2a55';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(p1.x, p1.y);
-        ctx.lineTo(p2.x, p2.y);
-        ctx.stroke();
+    Object.entries(JUMPS).forEach(([f, to]) => {
+        const p1 = getTileCenter(parseInt(f), S), p2 = getTileCenter(to, S);
+        ctx.strokeStyle = to > parseInt(f) ? '#00ff66' : '#ff2a55'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
     });
-
-    // Draw Player Pawns
     players.forEach((p, idx) => {
         const pt = getTileCenter(p.pos, S);
-        const offsetX = ((idx % 3) - 1) * 9;
-        const offsetY = (Math.floor(idx / 3) - 0.5) * 9;
         ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(pt.x + offsetX, pt.y + offsetY + 4, 8, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2;
-        ctx.stroke();
+        ctx.beginPath(); ctx.arc(pt.x + ((idx % 3) - 1) * 8, pt.y + (Math.floor(idx / 3) - 0.5) * 8 + 4, 7.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
     });
 }
 
-// --- MODE 2: TOUCHSCREEN TAP REFLEX SHOWDOWN ---
-let reflexTimer = null;
-let reflexState = 'IDLE'; // IDLE, WAIT, GO, DONE
-
+// ==========================================
+// 2. TOUCHSCREEN TAP DUEL
+// ==========================================
 function renderReflexGame() {
-    clearTimeout(reflexTimer);
-    reflexState = 'IDLE';
-
+    let state = 'IDLE';
     arenaBox.innerHTML = `
         <div style="text-align:center; margin-bottom:10px;">
-            <div id="reflex-banner" style="font-family:'Orbitron'; font-size:1.35rem; font-weight:900; color:#ffd700;">
-                EVERYONE GATHER AROUND THE TOUCHSCREEN!
-            </div>
-            <button class="btn" id="start-reflex-btn" style="margin-top:10px; border-color:#00ff66; color:#00ff66;">
-                START ROUND
-            </button>
+            <div id="reflex-banner" style="font-family:'Orbitron'; font-size:1.25rem; font-weight:900; color:#ffd700;">TAP YOUR PAD AS SOON AS IT TURNS GREEN!</div>
+            <button class="btn" id="start-reflex-btn" style="margin-top:8px; border-color:#00ff66; color:#00ff66;">START ROUND</button>
         </div>
         <div class="reflex-grid" id="reflex-grid"></div>
     `;
-
     const grid = document.getElementById('reflex-grid');
     players.forEach((p, idx) => {
         const pad = document.createElement('div');
-        pad.className = 'tap-pad';
-        pad.style.setProperty('--p-col', p.color);
-        pad.innerHTML = `
-            <div style="font-size:1.5rem; font-weight:900; color:${p.color};">${p.name}</div>
-            <div style="font-size:0.75rem; color:#cfa8ff; margin-top:6px;">TAP YOUR PAD ON GREEN!</div>
-        `;
-        pad.onpointerdown = () => handleReflexTap(idx);
+        pad.className = 'tap-pad'; pad.style.setProperty('--p-col', p.color);
+        pad.innerHTML = `<div style="font-size:1.5rem; font-weight:900; color:${p.color};">${p.name}</div><div style="font-size:0.75rem; color:#cfa8ff; margin-top:6px;">TOUCH PAD</div>`;
+        pad.onpointerdown = () => {
+            const banner = document.getElementById('reflex-banner');
+            if (state === 'WAIT') {
+                cleanupMode(); state = 'DONE'; playSFX('boom');
+                banner.textContent = `❌ ${p.name} TAPPED TOO EARLY!`; banner.style.color = "#ff2a55";
+            } else if (state === 'GO') {
+                state = 'DONE'; p.wins++; playSFX('win');
+                banner.textContent = `🏆 ${p.name} WAS FASTEST! (+1 STAR)`; banner.style.color = p.color;
+                renderPlayersBar();
+            }
+        };
         grid.appendChild(pad);
     });
 
     document.getElementById('start-reflex-btn').onclick = () => {
-        clearTimeout(reflexTimer);
-        reflexState = 'WAIT';
+        cleanupMode(); state = 'WAIT';
         const banner = document.getElementById('reflex-banner');
-        banner.textContent = "WAIT FOR GREEN...";
-        banner.style.color = "#ff2a55";
-
+        banner.textContent = "WAIT FOR GREEN..."; banner.style.color = "#ff2a55";
         document.querySelectorAll('.tap-pad').forEach(el => el.style.background = 'rgba(55, 8, 22, 0.9)');
-
-        const delay = 1600 + Math.random() * 3200;
-        reflexTimer = setTimeout(() => {
-            reflexState = 'GO';
-            banner.textContent = "⚡ TAP NOW!! ⚡";
-            banner.style.color = "#00ff66";
+        const t = setTimeout(() => {
+            state = 'GO'; banner.textContent = "⚡ TAP NOW!! ⚡"; banner.style.color = "#00ff66";
             document.querySelectorAll('.tap-pad').forEach(el => el.style.background = 'rgba(12, 65, 24, 0.95)');
-        }, delay);
+        }, 1500 + Math.random() * 2800);
+        activeTimers.push(t);
     };
 }
 
-function handleReflexTap(idx) {
-    const banner = document.getElementById('reflex-banner');
-    if (reflexState === 'WAIT') {
-        clearTimeout(reflexTimer);
-        reflexState = 'DONE';
-        playSFX('boom');
-        banner.textContent = `❌ ${players[idx].name} TAPPED TOO EARLY!`;
-        banner.style.color = "#ff2a55";
-    } else if (reflexState === 'GO') {
-        reflexState = 'DONE';
-        players[idx].wins++;
-        playSFX('win');
-        banner.textContent = `🏆 ${players[idx].name} WAS FASTEST! (+1 STAR)`;
-        banner.style.color = players[idx].color;
-        renderPlayersBar();
-    }
-}
-
-// --- MODE 3: HOT POTATO PASS THE DEVICE ---
-const PROMPTS = [
-    "Name a fruit!", "Name a movie!", "Name an animal with 4 legs!",
-    "Name a pizza topping!", "Name a superhero!", "Name a country!",
-    "Name something cold!", "Name a sport!", "Name a video game!",
-    "Name a color!", "Name something in a kitchen!", "Name a school subject!"
-];
-let potatoInterval = null;
+// ==========================================
+// 3. HOT POTATO PASS
+// ==========================================
+const PROMPTS = ["Name a fruit!", "Name a movie!", "Name an animal!", "Name a pizza topping!", "Name a superhero!", "Name a country!", "Name something cold!", "Name a sport!", "Name a video game!", "Name a color!"];
 
 function renderPotatoGame() {
-    clearInterval(potatoInterval);
     arenaBox.innerHTML = `
         <div style="text-align:center; max-width:520px;">
-            <div style="font-family:'Orbitron'; font-size:0.85rem; color:#cfa8ff;">PASS THE DEVICE BEFORE THE TIMER BLOWS!</div>
-            <div class="bomb-circle" style="margin:18px auto;">
-                <div style="font-size:2.8rem;">💣</div>
-                <div id="potato-holder" style="font-family:'Orbitron'; font-weight:900; font-size:1.2rem; color:#ffd700;">READY</div>
-            </div>
-            <div id="potato-prompt" style="font-family:'Orbitron'; font-size:1.25rem; font-weight:900; color:#00e5ff; min-height:40px; margin-bottom:14px;">
-                Tap Start to Light the Fuse!
-            </div>
-            <button class="pass-btn" id="potato-btn">START FUSE</button>
+            <div style="font-family:'Orbitron'; font-size:0.82rem; color:#cfa8ff;">ANSWER &amp; PASS BEFORE THE TIMER BLOWS!</div>
+            <div class="bomb-circle"><div style="font-size:2.4rem;">💣</div><div id="potato-holder" style="font-family:'Orbitron'; font-weight:900; font-size:1.15rem; color:#ffd700;">READY</div></div>
+            <div id="potato-prompt" style="font-family:'Orbitron'; font-size:1.2rem; font-weight:900; color:#00e5ff; min-height:38px; margin-bottom:12px;">Tap Start to Light the Fuse!</div>
+            <button class="action-big" id="potato-btn">START FUSE</button>
         </div>
     `;
-
-    let running = false;
-    let timeLeft = 0;
+    let running = false, timeLeft = 0;
 
     document.getElementById('potato-btn').onclick = () => {
         if (!running) {
-            running = true;
-            timeLeft = 10 + Math.random() * 14;
-            turnIdx = 0;
-            renderPlayersBar();
-            document.getElementById('potato-btn').textContent = "ANSWERED — PASS DEVICE! →";
+            cleanupMode(); running = true; timeLeft = 10 + Math.random() * 14; turnIdx = 0; renderPlayersBar();
+            document.getElementById('potato-btn').textContent = "ANSWERED — PASS! →";
             updatePotatoUI();
-
-            potatoInterval = setInterval(() => {
+            const iv = setInterval(() => {
                 timeLeft -= 0.1;
                 if (timeLeft <= 0) {
-                    clearInterval(potatoInterval);
-                    running = false;
-                    playSFX('boom');
+                    cleanupMode(); running = false; playSFX('boom');
                     const loser = players[turnIdx];
                     document.getElementById('potato-holder').textContent = "💥 BOOM!";
-                    document.getElementById('potato-prompt').textContent = `${loser.name} GOT CAUGHT WITH THE BOMB!`;
+                    document.getElementById('potato-prompt').textContent = `${loser.name} GOT CAUGHT!`;
                     document.getElementById('potato-prompt').style.color = "#ff2a55";
                     document.getElementById('potato-btn').textContent = "PLAY AGAIN";
-                    // Everyone else gets +1 star!
                     players.forEach((p, i) => { if (i !== turnIdx) p.wins++; });
                     renderPlayersBar();
                 }
             }, 100);
+            activeTimers.push(iv);
         } else {
-            playSFX('tap');
-            turnIdx = (turnIdx + 1) % numPlayers;
-            renderPlayersBar();
-            updatePotatoUI();
+            playSFX('tap'); turnIdx = (turnIdx + 1) % numPlayers; renderPlayersBar(); updatePotatoUI();
         }
     };
 
     function updatePotatoUI() {
-        const p = players[turnIdx];
-        const holder = document.getElementById('potato-holder');
-        holder.textContent = p.name;
-        holder.style.color = p.color;
+        const p = players[turnIdx], holder = document.getElementById('potato-holder');
+        holder.textContent = p.name; holder.style.color = p.color;
         const promptEl = document.getElementById('potato-prompt');
-        promptEl.style.color = "#00e5ff";
-        promptEl.textContent = PROMPTS[Math.floor(Math.random() * PROMPTS.length)];
+        promptEl.style.color = "#00e5ff"; promptEl.textContent = PROMPTS[Math.floor(Math.random() * PROMPTS.length)];
     }
 }
 
+// ==========================================
+// 4. TOUCHSCREEN AIR HOCKEY (2-6P MULTI-TOUCH)
+// ==========================================
+function renderAirHockey() {
+    arenaBox.innerHTML = `
+        <div style="font-family:'Orbitron'; font-size:0.8rem; color:#cfa8ff; margin-bottom:8px;">
+            DRAG YOUR COLORED PADDLE ON THE TOUCHSCREEN TO SMASH THE PUCK!
+        </div>
+        <canvas id="hockeyCanvas" width="760" height="420"></canvas>
+    `;
+    const c = document.getElementById('hockeyCanvas');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+
+    const paddles = players.map((p, i) => ({
+        player: p,
+        x: i % 2 === 0 ? 90 + Math.floor(i / 2) * 55 : W - 90 - Math.floor(i / 2) * 55,
+        y: (H / (Math.ceil(numPlayers / 2) + 1)) * (Math.floor(i / 2) + 1),
+        r: 26,
+        touchId: null
+    }));
+
+    const puck = { x: W / 2, y: H / 2, vx: (Math.random() < 0.5 ? 1 : -1) * 5, vy: (Math.random() - 0.5) * 6, r: 15 };
+
+    function getCanvasPos(clientX, clientY) {
+        const rect = c.getBoundingClientRect();
+        return { x: (clientX - rect.left) * (W / rect.width), y: (clientY - rect.top) * (H / rect.height) };
+    }
+
+    c.addEventListener('pointerdown', e => {
+        const pt = getCanvasPos(e.clientX, e.clientY);
+        let closest = null, bestD = 90;
+        paddles.forEach(pad => {
+            const d = Math.hypot(pt.x - pad.x, pt.y - pad.y);
+            if (d < bestD) { bestD = d; closest = pad; }
+        });
+        if (closest) { closest.touchId = e.pointerId; closest.x = pt.x; closest.y = pt.y; }
+    });
+
+    c.addEventListener('pointermove', e => {
+        paddles.forEach(pad => {
+            if (pad.touchId === e.pointerId) {
+                const pt = getCanvasPos(e.clientX, e.clientY);
+                pad.x = Math.max(pad.r, Math.min(W - pad.r, pt.x));
+                pad.y = Math.max(pad.r, Math.min(H - pad.r, pt.y));
+            }
+        });
+    });
+
+    c.addEventListener('pointerup', e => {
+        paddles.forEach(pad => { if (pad.touchId === e.pointerId) pad.touchId = null; });
+    });
+
+    function hockeyLoop() {
+        puck.x += puck.vx; puck.y += puck.vy;
+        puck.vx *= 0.996; puck.vy *= 0.996;
+
+        if (puck.y - puck.r < 0) { puck.y = puck.r; puck.vy *= -1; playSFX('tap'); }
+        if (puck.y + puck.r > H) { puck.y = H - puck.r; puck.vy *= -1; playSFX('tap'); }
+
+        // Goals on Left & Right Walls (Middle Opening)
+        const inGoalY = puck.y > H * 0.28 && puck.y < H * 0.72;
+        if (puck.x - puck.r < 0) {
+            if (inGoalY) {
+                // Right Team Scores!
+                players.forEach((p, idx) => { if (idx % 2 === 1) p.wins++; });
+                playSFX('win'); renderPlayersBar();
+                puck.x = W / 2; puck.y = H / 2; puck.vx = -5; puck.vy = (Math.random() - 0.5) * 5;
+            } else { puck.x = puck.r; puck.vx *= -1; }
+        }
+        if (puck.x + puck.r > W) {
+            if (inGoalY) {
+                // Left Team Scores!
+                players.forEach((p, idx) => { if (idx % 2 === 0) p.wins++; });
+                playSFX('win'); renderPlayersBar();
+                puck.x = W / 2; puck.y = H / 2; puck.vx = 5; puck.vy = (Math.random() - 0.5) * 5;
+            } else { puck.x = W - puck.r; puck.vx *= -1; }
+        }
+
+        // Paddle Collisions
+        paddles.forEach(pad => {
+            const dx = puck.x - pad.x, dy = puck.y - pad.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < puck.r + pad.r && dist > 0) {
+                const nx = dx / dist, ny = dy / dist;
+                puck.x = pad.x + nx * (puck.r + pad.r + 1);
+                puck.y = pad.y + ny * (puck.r + pad.r + 1);
+                puck.vx = nx * 9.5; puck.vy = ny * 9.5;
+                playSFX('tap');
+            }
+        });
+
+        // Draw Rink
+        ctx.fillStyle = '#090312'; ctx.fillRect(0, 0, W, H);
+        ctx.strokeStyle = 'rgba(176,38,255,0.35)'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); ctx.stroke();
+        ctx.beginPath(); ctx.arc(W / 2, H / 2, 55, 0, Math.PI * 2); ctx.stroke();
+
+        // Goal Zones
+        ctx.fillStyle = '#00e5ff'; ctx.fillRect(0, H * 0.28, 8, H * 0.44);
+        ctx.fillStyle = '#ff2a85'; ctx.fillRect(W - 8, H * 0.28, 8, H * 0.44);
+
+        // Paddles
+        paddles.forEach(pad => {
+            ctx.fillStyle = pad.player.color;
+            ctx.beginPath(); ctx.arc(pad.x, pad.y, pad.r, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.stroke();
+            ctx.fillStyle = '#030105'; ctx.font = "900 12px 'Orbitron'"; ctx.textAlign = 'center';
+            ctx.fillText(pad.player.name, pad.x, pad.y + 4);
+        });
+
+        // Puck
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(puck.x, puck.y, puck.r, 0, Math.PI * 2); ctx.fill();
+
+        activeLoopId = requestAnimationFrame(hockeyLoop);
+    }
+    hockeyLoop();
+}
+
+// ==========================================
+// 5. PASS-THE-DEVICE PICTIONARY
+// ==========================================
+const DRAW_WORDS = ["PIZZA", "ROCKET SHIP", "DRAGON", "DINOSAUR", "ROBOT", "GUITAR", "CASTLE", "SHARK", "ASTRONAUT", "ICE CREAM", "UNICORN", "VOLCANO"];
+
+function renderPictionary() {
+    const artist = players[turnIdx];
+    let word = DRAW_WORDS[Math.floor(Math.random() * DRAW_WORDS.length)];
+    let hidden = true;
+    let brushCol = '#00e5ff';
+
+    arenaBox.innerHTML = `
+        <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:center; margin-bottom:10px;">
+            <span style="font-family:'Orbitron'; font-weight:900; color:${artist.color};">ARTIST: ${artist.name}</span>
+            <button class="btn" id="reveal-word-btn" style="border-color:#ffd700; color:#ffd700;">👁 TAP TO PEEK WORD</button>
+            <button class="btn" id="clear-pic-btn">CLEAR</button>
+            <button class="action-big" id="guessed-btn" style="padding:8px 16px; font-size:0.78rem;">✓ GUESSED IT!</button>
+        </div>
+        <canvas id="picCanvas" width="640" height="360" style="cursor:crosshair;"></canvas>
+    `;
+
+    const c = document.getElementById('picCanvas');
+    const ctx = c.getContext('2d');
+    ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.strokeStyle = brushCol;
+    let drawing = false;
+
+    function pos(e) {
+        const r = c.getBoundingClientRect();
+        return { x: (e.clientX - r.left) * (c.width / r.width), y: (e.clientY - r.top) * (c.height / r.height) };
+    }
+
+    c.onpointerdown = e => { drawing = true; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); };
+    c.onpointermove = e => { if (!drawing) return; const p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); };
+    window.onpointerup = () => { drawing = false; };
+
+    document.getElementById('reveal-word-btn').onclick = function() {
+        hidden = !hidden;
+        this.textContent = hidden ? '👁 TAP TO PEEK WORD' : `SECRET: ${word}`;
+    };
+
+    document.getElementById('clear-pic-btn').onclick = () => ctx.clearRect(0, 0, c.width, c.height);
+
+    document.getElementById('guessed-btn').onclick = () => {
+        artist.wins++;
+        playSFX('win');
+        turnIdx = (turnIdx + 1) % numPlayers;
+        renderPlayersBar();
+        renderPictionary();
+    };
+}
+
+// ==========================================
+// 6. TOUCHSCREEN TUG-OF-WAR (TEAM MASH)
+// ==========================================
+function renderTugOfWar() {
+    let rope = 0; // -100 = Cyan Wins, +100 = Pink Wins
+    let finished = false;
+
+    arenaBox.innerHTML = `
+        <div id="tug-status" style="font-family:'Orbitron'; font-size:1.1rem; font-weight:900; color:#ffd700; margin-bottom:10px;">
+            MASH YOUR TEAM'S TOUCH PAD TO PULL THE ROPE!
+        </div>
+        <div style="width:100%; max-width:720px; height:26px; background:#140724; border:2px solid #fff; border-radius:14px; position:relative; overflow:hidden;">
+            <div style="position:absolute; left:50%; top:0; bottom:0; width:3px; background:#ffd700;"></div>
+            <div id="rope-marker" style="position:absolute; top:2px; left:50%; width:24px; height:18px; border-radius:9px; background:#00ff66; transform:translateX(-50%); transition:left 0.06s;"></div>
+        </div>
+        <div class="tug-arena">
+            <div class="tug-pad" id="tug-left" style="border:3px solid #00e5ff; background:rgba(0,229,255,0.14);">
+                <div style="font-size:1.5rem; font-weight:900; color:#00e5ff;">TEAM CYAN</div>
+                <div style="font-size:0.78rem; color:#fff; margin-top:6px;">(Odd Players: P1, P3, P5)</div>
+                <div style="font-size:0.85rem; color:#00e5ff; margin-top:10px;">TAP FAST!</div>
+            </div>
+            <div class="tug-pad" id="tug-right" style="border:3px solid #ff2a85; background:rgba(255,42,133,0.14);">
+                <div style="font-size:1.5rem; font-weight:900; color:#ff2a85;">TEAM PINK</div>
+                <div style="font-size:0.78rem; color:#fff; margin-top:6px;">(Even Players: P2, P4, P6)</div>
+                <div style="font-size:0.85rem; color:#ff2a85; margin-top:10px;">TAP FAST!</div>
+            </div>
+        </div>
+        <button class="btn" id="tug-reset" style="margin-top:12px;">NEW PULL</button>
+    `;
+
+    function pull(dir) {
+        if (finished) return;
+        playSFX('tap');
+        rope = Math.max(-100, Math.min(100, rope + dir * 5.5));
+        const pct = 50 + (rope / 2);
+        document.getElementById('rope-marker').style.left = `${pct}%`;
+
+        if (rope <= -100) {
+            finished = true; playSFX('win');
+            document.getElementById('tug-status').textContent = "🏆 TEAM CYAN WINS (+1 STAR EACH)!";
+            document.getElementById('tug-status').style.color = "#00e5ff";
+            players.forEach((p, i) => { if (i % 2 === 0) p.wins++; });
+            renderPlayersBar();
+        } else if (rope >= 100) {
+            finished = true; playSFX('win');
+            document.getElementById('tug-status').textContent = "🏆 TEAM PINK WINS (+1 STAR EACH)!";
+            document.getElementById('tug-status').style.color = "#ff2a85";
+            players.forEach((p, i) => { if (i % 2 === 1) p.wins++; });
+            renderPlayersBar();
+        }
+    }
+
+    document.getElementById('tug-left').onpointerdown = () => pull(-1);
+    document.getElementById('tug-right').onpointerdown = () => pull(1);
+    document.getElementById('tug-reset').onclick = renderTugOfWar;
+}
+
 function renderMode() {
-    clearTimeout(reflexTimer);
-    clearInterval(potatoInterval);
+    cleanupMode();
     if (activeMode === 'board') renderBoardGame();
     else if (activeMode === 'reflex') renderReflexGame();
-    else renderPotatoGame();
+    else if (activeMode === 'potato') renderPotatoGame();
+    else if (activeMode === 'hockey') renderAirHockey();
+    else if (activeMode === 'draw') renderPictionary();
+    else if (activeMode === 'tug') renderTugOfWar();
 }
 
 document.querySelectorAll('[data-mode]').forEach(btn => {
     btn.onclick = () => {
         document.querySelectorAll('[data-mode]').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        activeMode = btn.dataset.mode;
-        renderPlayersBar();
-        renderMode();
+        btn.classList.add('active'); activeMode = btn.dataset.mode;
+        renderPlayersBar(); renderMode();
     };
 });
 
-playerCountSelect.onchange = (e) => {
-    numPlayers = parseInt(e.target.value);
-    initPlayers();
-};
-
+playerCountSelect.onchange = e => { numPlayers = parseInt(e.target.value); initPlayers(); };
 initPlayers();
 </script>
 </body>
