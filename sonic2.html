@@ -9,314 +9,295 @@
     <link href="https://googleapis.com" rel="stylesheet">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
-        body {
-            background-color: #030105; color: #fff; font-family: 'Plus Jakarta Sans', sans-serif;
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
-            min-height: 100vh; overflow: hidden;
-        }
-        .top-bar {
-            width: 100%; max-width: 960px; display: flex; flex-wrap: wrap;
-            justify-content: space-between; align-items: center; gap: 10px;
-            padding: 10px 16px; margin-bottom: 8px;
-        }
-        .back-btn {
-            text-decoration: none; color: #e0aaff; font-family: 'Orbitron', sans-serif;
-            font-size: 0.8rem; font-weight: 700; padding: 8px 15px; border-radius: 8px;
-            border: 1px solid rgba(176, 38, 255, 0.55); background: rgba(18, 7, 29, 0.88);
-            box-shadow: 0 0 12px rgba(176, 38, 255, 0.3); transition: all 0.2s ease;
-        }
+        body { background: #030105; color: #fff; font-family: 'Plus Jakarta Sans', sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; overflow: hidden; }
+        .top-bar { width: 100%; max-width: 960px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 16px; margin-bottom: 8px; }
+        .back-btn { text-decoration: none; color: #e0aaff; font-family: 'Orbitron', sans-serif; font-size: 0.8rem; font-weight: 700; padding: 8px 15px; border-radius: 8px; border: 1px solid rgba(176, 38, 255, 0.55); background: rgba(18, 7, 29, 0.88); box-shadow: 0 0 12px rgba(176, 38, 255, 0.3); transition: 0.2s; }
         .back-btn:hover { color: #fff; border-color: #fff; box-shadow: 0 0 18px rgba(224, 170, 255, 0.85); }
-        select {
-            background: #12071d; color: #fff; border: 1px solid #b026ff;
-            padding: 7px 12px; border-radius: 8px; font-family: 'Orbitron', sans-serif;
-            font-size: 0.76rem; outline: none; cursor: pointer;
-        }
-        .game-frame {
-            position: relative; border: 2px solid #b026ff; border-radius: 12px;
-            box-shadow: 0 0 38px rgba(176, 38, 255, 0.5); overflow: hidden; background: #000;
-        }
+        select { background: #12071d; color: #fff; border: 1px solid #b026ff; padding: 7px 12px; border-radius: 8px; font-family: 'Orbitron', sans-serif; font-size: 0.76rem; outline: none; cursor: pointer; }
+        .game-frame { position: relative; border: 2px solid #b026ff; border-radius: 12px; box-shadow: 0 0 38px rgba(176, 38, 255, 0.5); overflow: hidden; background: #000; }
         canvas { display: block; width: 960px; height: 540px; max-width: 96vw; max-height: 75vh; }
         .controls-bar { margin-top: 10px; font-size: 0.82rem; color: #c7b3d9; text-align: center; }
-        .key {
-            display: inline-block; background: rgba(176, 38, 255, 0.25);
-            border: 1px solid rgba(224, 170, 255, 0.45); padding: 2px 7px; border-radius: 5px;
-            font-family: 'Orbitron', sans-serif; font-size: 0.72rem; color: #fff; margin: 0 2px;
-        }
+        .key { display: inline-block; background: rgba(176, 38, 255, 0.25); border: 1px solid rgba(224, 170, 255, 0.45); padding: 2px 7px; border-radius: 5px; font-family: 'Orbitron', sans-serif; font-size: 0.72rem; color: #fff; margin: 0 2px; }
     </style>
 </head>
 <body>
-
     <div class="top-bar">
         <a href="index.html" class="back-btn">← BACK TO HUB</a>
         <div style="display:flex; gap:8px; align-items:center;">
-            <span style="font-family:'Orbitron'; font-size:0.74rem; color:#cfa8ff;">ZONE SELECT:</span>
+            <span style="font-family:'Orbitron'; font-size:0.74rem; color:#cfa8ff;">ZONE:</span>
             <select id="stage-picker">
-                <option value="0">1. Emerald Hill Zone</option>
-                <option value="1">2. Chemical Plant Zone</option>
-                <option value="2">3. Casino Night Zone</option>
-                <option value="3">4. Hill Top Zone</option>
-                <option value="4">5. Mystic Cave Zone</option>
-                <option value="5">6. Oil Ocean Zone</option>
-                <option value="6">7. Metropolis Zone</option>
-                <option value="7">8. Death Egg Zone (Boss)</option>
+                <option value="0">1. Emerald Hill</option>
+                <option value="1">2. Chemical Plant</option>
+                <option value="2">3. Casino Night</option>
+                <option value="3">4. Hill Top</option>
+                <option value="4">5. Mystic Cave</option>
+                <option value="5">6. Oil Ocean</option>
+                <option value="6">7. Metropolis</option>
+                <option value="7">8. Death Egg (Boss)</option>
             </select>
         </div>
     </div>
-
-    <div class="game-frame">
-        <canvas id="game" width="960" height="540"></canvas>
-    </div>
-
+    <div class="game-frame"><canvas id="game" width="960" height="540"></canvas></div>
     <div class="controls-bar">
-        <span class="key">←</span> <span class="key">→</span> Run &nbsp;|&nbsp;
-        <span class="key">Z</span> / <span class="key">SPACE</span> Jump &nbsp;|&nbsp;
-        Hold <span class="key">↓</span> + Tap <span class="key">SPACE</span> Spin Dash &nbsp;|&nbsp;
+        <span class="key">←</span><span class="key">→</span> Run &nbsp;|&nbsp;
+        <span class="key">SPACE</span>/<span class="key">Z</span> Jump &nbsp;|&nbsp;
+        <span class="key">↓</span>+<span class="key">SPACE</span> Spin Dash &nbsp;|&nbsp;
         <span class="key">S</span> Super Sonic (50+ Rings) &nbsp;|&nbsp;
         <span class="key">R</span> Restart
     </div>
 
 <script>
-const canvas = document.getElementById('game');
-const ctx = canvas.getContext('2d');
-const stagePicker = document.getElementById('stage-picker');
-
+const canvas = document.getElementById('game'), ctx = canvas.getContext('2d'), stagePicker = document.getElementById('stage-picker');
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
 function playSFX(type) {
     if (audioCtx.state === 'suspended') audioCtx.resume();
-    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
     osc.connect(gain); gain.connect(audioCtx.destination);
-    const now = audioCtx.currentTime;
     if (type === 'jump') {
-        osc.type = 'square'; osc.frequency.setValueAtTime(190, now); osc.frequency.exponentialRampToValueAtTime(540, now + 0.15);
-        gain.gain.setValueAtTime(0.08, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-        osc.start(now); osc.stop(now + 0.16);
+        osc.type = 'square'; osc.frequency.setValueAtTime(190, now); osc.frequency.exponentialRampToValueAtTime(540, now + 0.14);
+        gain.gain.setValueAtTime(0.08, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.start(now); osc.stop(now + 0.15);
     } else if (type === 'ring') {
         osc.type = 'sine'; osc.frequency.setValueAtTime(988, now); osc.frequency.setValueAtTime(1318, now + 0.06);
-        gain.gain.setValueAtTime(0.09, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-        osc.start(now); osc.stop(now + 0.24);
-    } else if (type === 'boost') {
-        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(240, now); osc.frequency.exponentialRampToValueAtTime(780, now + 0.13);
-        gain.gain.setValueAtTime(0.08, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-        osc.start(now); osc.stop(now + 0.14);
-    } else if (type === 'spring') {
-        osc.type = 'triangle'; osc.frequency.setValueAtTime(260, now); osc.frequency.exponentialRampToValueAtTime(920, now + 0.2);
-        gain.gain.setValueAtTime(0.11, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.21);
-        osc.start(now); osc.stop(now + 0.21);
-    } else if (type === 'super') {
-        [523, 659, 784, 1046, 1318].forEach((f, i) => {
-            const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-            o.type = 'triangle'; o.connect(g); g.connect(audioCtx.destination);
-            o.frequency.setValueAtTime(f, now + i * 0.06);
-            g.gain.setValueAtTime(0.1, now + i * 0.06); g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.3);
-            o.start(now + i * 0.06); o.stop(now + i * 0.06 + 0.3);
-        });
+        gain.gain.setValueAtTime(0.08, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.start(now); osc.stop(now + 0.22);
+    } else if (type === 'spring' || type === 'boost') {
+        osc.type = 'triangle'; osc.frequency.setValueAtTime(250, now); osc.frequency.exponentialRampToValueAtTime(880, now + 0.18);
+        gain.gain.setValueAtTime(0.1, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+        osc.start(now); osc.stop(now + 0.19);
     } else if (type === 'pop') {
-        osc.type = 'square'; osc.frequency.setValueAtTime(310, now); osc.frequency.exponentialRampToValueAtTime(85, now + 0.14);
-        gain.gain.setValueAtTime(0.1, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-        osc.start(now); osc.stop(now + 0.15);
+        osc.type = 'square'; osc.frequency.setValueAtTime(300, now); osc.frequency.exponentialRampToValueAtTime(80, now + 0.13);
+        gain.gain.setValueAtTime(0.09, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.start(now); osc.stop(now + 0.14);
     } else if (type === 'hurt') {
-        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(420, now); osc.frequency.linearRampToValueAtTime(100, now + 0.34);
-        gain.gain.setValueAtTime(0.12, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-        osc.start(now); osc.stop(now + 0.35);
+        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(400, now); osc.frequency.linearRampToValueAtTime(95, now + 0.3);
+        gain.gain.setValueAtTime(0.11, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.31);
+        osc.start(now); osc.stop(now + 0.31);
     }
 }
 
 const ZONES = [
-    { id: 'emerald',    name: "EMERALD HILL",   act: "ZONE 1", sky1: "#0d47a1", sky2: "#42a5f5", top: "#00e676", d1: "#8d4918", d2: "#5d2e0d", length: 6200 },
-    { id: 'chemical',   name: "CHEMICAL PLANT", act: "ZONE 2", sky1: "#140429", sky2: "#3b0d6e", top: "#00e5ff", d1: "#263238", d2: "#11171a", length: 6600 },
-    { id: 'casino',     name: "CASINO NIGHT",   act: "ZONE 3", sky1: "#080112", sky2: "#24063d", top: "#ff2a85", d1: "#1b1464", d2: "#0c0836", length: 6600 },
-    { id: 'hilltop',    name: "HILL TOP",       act: "ZONE 4", sky1: "#0277bd", sky2: "#81d4fa", top: "#76ff03", d1: "#6d4c41", d2: "#4e342e", length: 6800 },
-    { id: 'mystic',     name: "MYSTIC CAVE",    act: "ZONE 5", sky1: "#05140e", sky2: "#143628", top: "#52b788", d1: "#3d2c2e", d2: "#211718", length: 6800 },
-    { id: 'oilocean',   name: "OIL OCEAN",      act: "ZONE 6", sky1: "#bf360c", sky2: "#ff8f00", top: "#ffd600", d1: "#212121", d2: "#000000", length: 7000 },
-    { id: 'metropolis', name: "METROPOLIS",     act: "ZONE 7", sky1: "#1c262b", sky2: "#455a64", top: "#ff6d00", d1: "#37474f", d2: "#1c262b", length: 7200 },
-    { id: 'deathegg',   name: "DEATH EGG",      act: "FINAL BOSS", sky1: "#040108", sky2: "#19062e", top: "#b026ff", d1: "#212529", d2: "#0b0d0f", length: 1500, isBoss: true }
+    { id: 'emerald',    name: "EMERALD HILL",   act: "ZONE 1", sky1: "#0d47a1", sky2: "#42a5f5", top: "#00e676", d1: "#8d4918", d2: "#5d2e0d", len: 5800 },
+    { id: 'chemical',   name: "CHEMICAL PLANT", act: "ZONE 2", sky1: "#140429", sky2: "#3b0d6e", top: "#00e5ff", d1: "#263238", d2: "#11171a", len: 6200 },
+    { id: 'casino',     name: "CASINO NIGHT",   act: "ZONE 3", sky1: "#080112", sky2: "#24063d", top: "#ff2a85", d1: "#1b1464", d2: "#0c0836", len: 6200 },
+    { id: 'hilltop',    name: "HILL TOP",       act: "ZONE 4", sky1: "#0277bd", sky2: "#81d4fa", top: "#76ff03", d1: "#6d4c41", d2: "#4e342e", len: 6400 },
+    { id: 'mystic',     name: "MYSTIC CAVE",    act: "ZONE 5", sky1: "#05140e", sky2: "#143628", top: "#52b788", d1: "#3d2c2e", d2: "#211718", len: 6400 },
+    { id: 'oilocean',   name: "OIL OCEAN",      act: "ZONE 6", sky1: "#bf360c", sky2: "#ff8f00", top: "#ffd600", d1: "#212121", d2: "#000000", len: 6600 },
+    { id: 'metropolis', name: "METROPOLIS",     act: "ZONE 7", sky1: "#1c262b", sky2: "#455a64", top: "#ff6d00", d1: "#37474f", d2: "#1c262b", len: 6800 },
+    { id: 'deathegg',   name: "DEATH EGG",      act: "FINAL BOSS", sky1: "#040108", sky2: "#19062e", top: "#b026ff", d1: "#212529", d2: "#0b0d0f", len: 1500, isBoss: true }
 ];
 
-let currentZoneIdx = 0, gameState = 'TITLE', introTimer = 0, score = 0, lives = 3, timerFrames = 0;
-let cameraX = 0, checkpointX = 140, checkpointY = 300, bannerMsg = "", bannerTimer = 0;
-
+let zIdx = 0, gameState = 'TITLE', introTimer = 0, score = 0, lives = 3, frames = 0;
+let camX = 0, cpX = 140, cpY = 300, banner = "", bannerT = 0;
 const keys = {};
+
 window.addEventListener('keydown', e => {
-    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+    if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
     keys[e.code] = true;
     if ((gameState === 'TITLE' || gameState === 'GAMEOVER' || gameState === 'VICTORY') && (e.code === 'Space' || e.code === 'Enter')) {
         if (gameState !== 'TITLE') { lives = 3; score = 0; }
-        startZone(gameState === 'GAMEOVER' ? currentZoneIdx : 0);
-    } else if (e.code === 'KeyR' && gameState === 'PLAYING') loadLevel(currentZoneIdx, true);
-    else if (e.code === 'KeyS' && gameState === 'PLAYING') tryActivateSuper();
+        startZone(gameState === 'GAMEOVER' ? zIdx : 0);
+    } else if (e.code === 'KeyR' && gameState === 'PLAYING') loadLevel(zIdx, true);
+    else if (e.code === 'KeyS' && gameState === 'PLAYING' && !sonic.super && sonic.rings >= 50) {
+        sonic.super = true; playSFX('ring'); banner = "SUPER SONIC!"; bannerT = 80;
+    }
 });
 window.addEventListener('keyup', e => { keys[e.code] = false; });
 stagePicker.addEventListener('change', e => { stagePicker.blur(); startZone(parseInt(e.target.value)); });
 
-const sonic = {
-    x: 140, y: 300, vx: 0, vy: 0, r: 18, facing: 1, grounded: false, rolling: false, jumping: false,
-    spinDashRev: 0, crouching: false, rings: 0, shield: false, superSonic: false, invuln: 0, animFrame: 0, history: []
-};
-const tails = { x: 95, y: 300, facing: 1, flying: false, tailAngle: 0 };
+const sonic = { x: 140, y: 300, vx: 0, vy: 0, r: 18, dir: 1, ground: false, roll: false, jump: false, dash: 0, crouch: false, rings: 0, shield: false, super: false, invuln: 0, hist: [] };
+const tails = { x: 95, y: 300, dir: 1, fly: false, wag: 0 };
+let plats = [], rings = [], dropRings = [], badniks = [], shots = [], springs = [], gimmicks = [], hazards = [], monitors = [], parts = [], goal = null, boss = null;
 
-let platforms = [], rings = [], scatteredRings = [], enemies = [], projectiles = [], springs = [];
-let zoneGimmicks = [], hazards = [], monitors = [], particles = [], goalPost = null, boss = null;
-
-function showBanner(msg) { bannerMsg = msg; bannerTimer = 85; }
-
-function tryActivateSuper() {
-    if (!sonic.superSonic && sonic.rings >= 50) {
-        sonic.superSonic = true; playSFX('super'); showBanner("SUPER SONIC!");
-        spawnParticles(sonic.x, sonic.y, '#ffd700', 30);
-    }
+function startZone(i) {
+    zIdx = i; stagePicker.value = i; cpX = 140; cpY = 300;
+    loadLevel(i, false); gameState = 'INTRO'; introTimer = 75;
 }
 
-function startZone(idx) {
-    currentZoneIdx = idx; stagePicker.value = idx; checkpointX = 140; checkpointY = 300;
-    loadLevel(idx, false); gameState = 'INTRO'; introTimer = 80;
-}
+function loadLevel(i, useCp) {
+    const z = ZONES[i];
+    plats = []; rings = []; dropRings = []; badniks = []; shots = []; springs = [];
+    gimmicks = []; hazards = []; monitors = []; parts = []; boss = null; goal = null; frames = 0;
 
-function loadLevel(idx, useCheckpoint) {
-    const z = ZONES[idx];
-    platforms = []; rings = []; scatteredRings = []; enemies = []; projectiles = []; springs = [];
-    zoneGimmicks = []; hazards = []; monitors = []; particles = []; boss = null; goalPost = null; timerFrames = 0;
-
-    sonic.x = useCheckpoint ? checkpointX : 140; sonic.y = useCheckpoint ? checkpointY : 300;
-    sonic.vx = 0; sonic.vy = 0; sonic.rings = 0; sonic.rolling = false; sonic.jumping = false;
-    sonic.spinDashRev = 0; sonic.superSonic = false; sonic.invuln = 0; sonic.history = [];
-    tails.x = sonic.x - 45; tails.y = sonic.y; tails.flying = false;
-    cameraX = Math.max(0, sonic.x - 250);
+    Object.assign(sonic, { x: useCp ? cpX : 140, y: useCp ? cpY : 300, vx: 0, vy: 0, rings: 0, roll: false, jump: false, dash: 0, super: false, invuln: 0, hist: [] });
+    Object.assign(tails, { x: sonic.x - 45, y: sonic.y, fly: false });
+    camX = Math.max(0, sonic.x - 250);
 
     if (z.isBoss) {
-        platforms.push({ x: 0, y: 440, w: 1500, h: 120 }, { x: 200, y: 310, w: 160, h: 22 }, { x: 640, y: 310, w: 160, h: 22 });
-        for (let i = 0; i < 8; i++) rings.push({ x: 210 + i * 24, y: 275, collected: false });
-        boss = { x: 780, y: 350, vx: -2.5, hp: 10, maxHp: 10, flash: 0, timer: 0, defeated: false };
+        plats.push({ x: 0, y: 440, w: 1500, h: 120 }, { x: 200, y: 310, w: 160, h: 22 }, { x: 640, y: 310, w: 160, h: 22 });
+        for (let k = 0; k < 8; k++) rings.push({ x: 210 + k * 24, y: 275, got: false });
+        boss = { x: 780, y: 350, vx: -2.6, hp: 10, max: 10, flash: 0, t: 0, dead: false };
         return;
     }
 
-    platforms.push({ x: 0, y: 430, w: 760, h: 200 });
-    for (let i = 0; i < 6; i++) rings.push({ x: 300 + i * 34, y: 390, collected: false });
+    plats.push({ x: 0, y: 430, w: 740, h: 200 });
+    for (let k = 0; k < 6; k++) rings.push({ x: 300 + k * 34, y: 390, got: false });
     monitors.push({ x: 560, y: 398, type: 'rings', broken: false });
 
-    let curX = 760, step = 0;
-    while (curX < z.length - 750) {
+    let cx = 740, step = 0;
+    while (cx < z.len - 700) {
         step++;
         if (z.id === 'emerald') {
-            if (step % 3 === 1) {
-                platforms.push({ x: curX, y: 430, w: 640, h: 200 });
-                zoneGimmicks.push({ type: 'loop', cx: curX + 320, cy: 335, r: 95 });
-                for (let a = 0; a < 8; a++) { const ang = (a / 8) * Math.PI * 2; rings.push({ x: curX + 320 + Math.cos(ang) * 72, y: 335 + Math.sin(ang) * 72, collected: false }); }
-                curX += 640;
-            } else if (step % 3 === 2) {
-                platforms.push({ x: curX, y: 430, w: 560, h: 200 });
-                zoneGimmicks.push({ type: 'palmtree', x: curX + 280, y: 430, throwTimer: 0 });
-                enemies.push({ x: curX + 420, y: 412, minX: curX + 320, maxX: curX + 520, vx: -2.4, alive: true });
-                curX += 560;
+            if (step % 2 === 1) {
+                plats.push({ x: cx, y: 430, w: 620, h: 200 });
+                gimmicks.push({ type: 'loop', cx: cx + 310, cy: 335, r: 95 });
+                for (let a = 0; a < 8; a++) { const ang = (a / 8) * Math.PI * 2; rings.push({ x: cx + 310 + Math.cos(ang) * 70, y: 335 + Math.sin(ang) * 70, got: false }); }
+                cx += 620;
             } else {
-                platforms.push({ x: curX, y: 430, w: 160, h: 200 }, { x: curX + 160, y: 430, w: 240, h: 18, isBridge: true }, { x: curX + 400, y: 430, w: 220, h: 200 });
-                platforms.push({ x: curX + 460, y: 382, w: 10, h: 48, isCheckpoint: true, triggered: false });
-                for (let i = 0; i < 5; i++) rings.push({ x: curX + 185 + i * 42, y: 390, collected: false });
-                curX += 620;
+                plats.push({ x: cx, y: 430, w: 540, h: 200 }, { x: cx + 90, y: 382, w: 10, h: 48, cp: true, hit: false });
+                gimmicks.push({ type: 'palm', x: cx + 260, y: 430, t: 0 });
+                badniks.push({ x: cx + 420, y: 412, min: cx + 300, max: cx + 500, vx: -2.4, alive: true });
+                cx += 540;
             }
         } else if (z.id === 'chemical') {
-            if (step % 3 === 1) {
-                platforms.push({ x: curX, y: 430, w: 620, h: 200 });
-                zoneGimmicks.push({ type: 'boostpad', x: curX + 120, y: 422, w: 64 });
-                for (let i = 0; i < 8; i++) rings.push({ x: curX + 210 + i * 42, y: 390, collected: false });
-                curX += 620;
-            } else if (step % 3 === 2) {
-                platforms.push({ x: curX, y: 430, w: 140, h: 200 }, { x: curX + 190, y: 350, w: 90, h: 22 }, { x: curX + 330, y: 310, w: 90, h: 22 }, { x: curX + 480, y: 430, w: 180, h: 200 });
-                hazards.push({ type: 'megamack', x: curX + 140, y: 445, w: 340, h: 110 });
-                rings.push({ x: curX + 365, y: 270, collected: false });
-                curX += 660;
+            if (step % 2 === 1) {
+                plats.push({ x: cx, y: 430, w: 600, h: 200 });
+                gimmicks.push({ type: 'boost', x: cx + 110, y: 422, w: 64 });
+                for (let k = 0; k < 7; k++) rings.push({ x: cx + 200 + k * 44, y: 390, got: false });
+                cx += 600;
             } else {
-                platforms.push({ x: curX, y: 430, w: 520, h: 200 }, { x: curX + 90, y: 382, w: 10, h: 48, isCheckpoint: true, triggered: false });
-                enemies.push({ x: curX + 320, y: 412, minX: curX + 180, maxX: curX + 480, vx: -2.8, alive: true });
-                monitors.push({ x: curX + 450, y: 398, type: 'shield', broken: false });
-                curX += 520;
+                plats.push({ x: cx, y: 430, w: 140, h: 200 }, { x: cx + 190, y: 350, w: 95, h: 22 }, { x: cx + 330, y: 310, w: 95, h: 22 }, { x: cx + 470, y: 430, w: 170, h: 200 });
+                hazards.push({ type: 'mack', x: cx + 140, y: 445, w: 330, h: 110 });
+                cx += 640;
             }
         } else if (z.id === 'casino') {
-            if (step % 3 === 1) {
-                platforms.push({ x: curX, y: 430, w: 620, h: 200 });
-                zoneGimmicks.push({ type: 'bumper', x: curX + 200, y: 355, r: 24, pulse: 0 }, { type: 'bumper', x: curX + 310, y: 295, r: 24, pulse: 0 }, { type: 'bumper', x: curX + 420, y: 355, r: 24, pulse: 0 });
-                for (let i = 0; i < 6; i++) rings.push({ x: curX + 180 + i * 48, y: 220, collected: false });
-                curX += 620;
-            } else if (step % 3 === 2) {
-                platforms.push({ x: curX, y: 430, w: 580, h: 200 });
-                springs.push({ x: curX + 110, y: 414, power: -15.5, anim: 0 });
-                zoneGimmicks.push({ type: 'slotmachine', x: curX + 260, y: 210, w: 80, h: 70, used: false });
-                curX += 580;
+            if (step % 2 === 1) {
+                plats.push({ x: cx, y: 430, w: 600, h: 200 });
+                gimmicks.push({ type: 'bumper', x: cx + 200, y: 355, r: 24, p: 0 }, { type: 'bumper', x: cx + 310, y: 295, r: 24, p: 0 }, { type: 'bumper', x: cx + 420, y: 355, r: 24, p: 0 });
+                cx += 600;
             } else {
-                platforms.push({ x: curX, y: 430, w: 520, h: 200 }, { x: curX + 100, y: 382, w: 10, h: 48, isCheckpoint: true, triggered: false });
-                enemies.push({ x: curX + 330, y: 412, minX: curX + 180, maxX: curX + 480, vx: -2.2, alive: true });
-                curX += 520;
+                plats.push({ x: cx, y: 430, w: 560, h: 200 });
+                springs.push({ x: cx + 110, y: 414, pow: -15.5, a: 0 });
+                gimmicks.push({ type: 'slot', x: cx + 250, y: 210, w: 80, h: 70, used: false });
+                cx += 560;
             }
         } else if (z.id === 'hilltop') {
-            if (step % 3 === 1) {
-                platforms.push({ x: curX, y: 430, w: 640, h: 200 }, { x: curX + 320, y: 230, w: 240, h: 22 });
-                zoneGimmicks.push({ type: 'seesaw', x: curX + 180, y: 415, w: 120 });
-                for (let i = 0; i < 6; i++) rings.push({ x: curX + 340 + i * 35, y: 195, collected: false });
-                curX += 640;
-            } else if (step % 3 === 2) {
-                platforms.push({ x: curX, y: 430, w: 130, h: 200 }, { x: curX + 180, y: 350, w: 95, h: 22 }, { x: curX + 325, y: 320, w: 95, h: 22 }, { x: curX + 470, y: 430, w: 170, h: 200 });
-                hazards.push({ type: 'lava', x: curX + 130, y: 455, w: 340, h: 100 });
-                curX += 640;
+            if (step % 2 === 1) {
+                plats.push({ x: cx, y: 430, w: 620, h: 200 }, { x: cx + 310, y: 230, w: 230, h: 22 });
+                gimmicks.push({ type: 'seesaw', x: cx + 170, y: 415, w: 120 });
+                for (let k = 0; k < 5; k++) rings.push({ x: cx + 330 + k * 38, y: 195, got: false });
+                cx += 620;
             } else {
-                platforms.push({ x: curX, y: 430, w: 520, h: 200 }, { x: curX + 90, y: 382, w: 10, h: 48, isCheckpoint: true, triggered: false });
-                enemies.push({ x: curX + 320, y: 412, minX: curX + 180, maxX: curX + 480, vx: -2.5, alive: true });
-                curX += 520;
+                plats.push({ x: cx, y: 430, w: 130, h: 200 }, { x: cx + 185, y: 345, w: 100, h: 22 }, { x: cx + 335, y: 315, w: 100, h: 22 }, { x: cx + 470, y: 430, w: 160, h: 200 });
+                hazards.push({ type: 'lava', x: cx + 130, y: 455, w: 340, h: 100 });
+                cx += 630;
             }
         } else if (z.id === 'mystic') {
-            if (step % 3 === 1) {
-                platforms.push({ x: curX, y: 430, w: 220, h: 200 }, { x: curX + 440, y: 430, w: 220, h: 200 });
-                zoneGimmicks.push({ type: 'vineswitch', x: curX + 140, y: 290, bridgeX: curX + 220, bridgeW: 220, pulled: false });
-                hazards.push({ type: 'cavernspikes', x: curX + 220, y: 470, w: 220, h: 80 });
-                for (let i = 0; i < 5; i++) rings.push({ x: curX + 240 + i * 40, y: 390, collected: false });
-                curX += 660;
-            } else if (step % 3 === 2) {
-                platforms.push({ x: curX, y: 430, w: 560, h: 200 });
-                zoneGimmicks.push({ type: 'crystal', x: curX + 180, y: 430 }, { type: 'crystal', x: curX + 380, y: 430 });
-                enemies.push({ x: curX + 280, y: 310, minX: curX + 100, maxX: curX + 460, vx: 3.0, alive: true });
-                curX += 560;
+            if (step % 2 === 1) {
+                plats.push({ x: cx, y: 430, w: 220, h: 200 }, { x: cx + 440, y: 430, w: 220, h: 200 });
+                gimmicks.push({ type: 'vine', x: cx + 140, y: 290, bx: cx + 220, bw: 220, pulled: false });
+                hazards.push({ type: 'spikes', x: cx + 220, y: 470, w: 220, h: 80 });
+                cx += 660;
             } else {
-                platforms.push({ x: curX, y: 430, w: 520, h: 200 }, { x: curX + 90, y: 382, w: 10, h: 48, isCheckpoint: true, triggered: false });
-                monitors.push({ x: curX + 360, y: 398, type: 'rings', broken: false });
-                curX += 520;
+                plats.push({ x: cx, y: 430, w: 540, h: 200 }, { x: cx + 90, y: 382, w: 10, h: 48, cp: true, hit: false });
+                badniks.push({ x: cx + 300, y: 310, min: cx + 120, max: cx + 480, vx: 3.0, alive: true });
+                cx += 540;
             }
         } else if (z.id === 'oilocean') {
-            if (step % 3 === 1) {
-                platforms.push({ x: curX, y: 430, w: 150, h: 200 }, { x: curX + 510, y: 430, w: 160, h: 200 });
-                hazards.push({ type: 'oil', x: curX + 150, y: 442, w: 360, h: 110 });
-                for (let i = 0; i < 6; i++) rings.push({ x: curX + 180 + i * 52, y: 375, collected: false });
-                curX += 670;
-            } else if (step % 3 === 2) {
-                platforms.push({ x: curX, y: 430, w: 600, h: 200 }, { x: curX + 230, y: 210, w: 280, h: 22 });
-                zoneGimmicks.push({ type: 'fan', x: curX + 140, y: 422, w: 80, topY: 180 });
-                for (let i = 0; i < 6; i++) rings.push({ x: curX + 250 + i * 40, y: 175, collected: false });
-                curX += 600;
+            if (step % 2 === 1) {
+                plats.push({ x: cx, y: 430, w: 150, h: 200 }, { x: cx + 510, y: 430, w: 160, h: 200 });
+                hazards.push({ type: 'oil', x: cx + 150, y: 442, w: 360, h: 110 });
+                for (let k = 0; k < 6; k++) rings.push({ x: cx + 180 + k * 52, y: 375, got: false });
+                cx += 670;
             } else {
-                platforms.push({ x: curX, y: 430, w: 520, h: 200 }, { x: curX + 90, y: 382, w: 10, h: 48, isCheckpoint: true, triggered: false });
-                enemies.push({ x: curX + 340, y: 340, minX: curX + 160, maxX: curX + 460, vx: -2.4, alive: true });
-                curX += 520;
+                plats.push({ x: cx, y: 430, w: 580, h: 200 }, { x: cx + 230, y: 210, w: 270, h: 22 });
+                gimmicks.push({ type: 'fan', x: cx + 130, y: 422, w: 80, topY: 180 });
+                cx += 580;
             }
         } else {
-            if (step % 3 === 1) {
-                platforms.push({ x: curX, y: 430, w: 620, h: 200 });
-                zoneGimmicks.push({ type: 'conveyor', x: curX + 150, y: 426, w: 320, dir: step % 2 === 0 ? 1 : -1 });
-                for (let i = 0; i < 6; i++) rings.push({ x: curX + 170 + i * 48, y: 390, collected: false });
-                curX += 620;
-            } else if (step % 3 === 2) {
-                platforms.push({ x: curX, y: 430, w: 560, h: 200 }, { x: curX + 160, y: 265, w: 280, h: 22 });
-                springs.push({ x: curX + 90, y: 414, power: -15.5, anim: 0 });
-                enemies.push({ x: curX + 340, y: 412, minX: curX + 180, maxX: curX + 500, vx: -3.2, alive: true });
-                curX += 560;
+            // Metropolis
+            if (step % 2 === 1) {
+                plats.push({ x: cx, y: 430, w: 600, h: 200 });
+                gimmicks.push({ type: 'conveyor', x: cx + 140, y: 426, w: 320, dir: step % 4 === 1 ? 1 : -1 });
+                badniks.push({ x: cx + 340, y: 412, min: cx + 160, max: cx + 520, vx: -3.2, alive: true });
+                cx += 600;
             } else {
-                platforms.push({ x: curX, y: 430, w: 520, h: 200 }, { x: curX + 90, y: 382, w: 10, h: 48, isCheckpoint: true, triggered: false });
-                monitors.push({ x: curX + 420, y: 398, type: 'rings', broken: false });
-                curX += 520;
+                plats.push({ x: cx, y: 430, w: 540, h: 200 }, { x: cx + 90, y: 382, w: 10, h: 48, cp: true, hit: false });
+                monitors.push({ x: cx + 380, y: 398, type: 'rings', broken: false });
+                cx += 540;
             }
         }
     }
 
-    platforms.push({ x: curX, y: 430, w: 800, h: 200 });
-    goalPost = { x: curX + 360, y: 430, spun: false, spinTimer: 0 };
+    plats.push({ x: cx, y: 430, w: 800, h: 200 });
+    goal = { x: cx + 360, y: 430, spun: false, t: 0 };
 }
 
-function spawnParticles(x, y, color, count) {
-    for (let i = 0; i < count; i++) {
-        particles.push({ x, y, vx: (Math.random() - 0.5) * 9, vy: (Math.random() - 0.7) * 9, life: 24 + Math.random() *
+function burst(x, y, col, n) {
+    for (let i = 0; i < n; i++) parts.push({ x, y, vx: (Math.random() - 0.5) * 9, vy: (Math.random() - 0.7) * 9, life: 25, col });
+}
+
+function hurtSonic() {
+    if (sonic.invuln > 0 || sonic.super) return;
+    if (sonic.shield) { sonic.shield = false; sonic.invuln = 90; sonic.vy = -7; playSFX('hurt'); return; }
+    if (sonic.rings > 0) {
+        playSFX('hurt');
+        const cnt = Math.min(sonic.rings, 18);
+        for (let i = 0; i < cnt; i++) {
+            const ang = -Math.PI * (0.15 + (i / cnt) * 0.7);
+            dropRings.push({ x: sonic.x, y: sonic.y - 10, vx: Math.cos(ang) * 6 * (i % 2 ? 1 : -1), vy: Math.sin(ang) * 7 - 2, life: 220 });
+        }
+        sonic.rings = 0; sonic.invuln = 110; sonic.vy = -8.5; sonic.vx = -sonic.dir * 4.5; sonic.roll = false;
+    } else {
+        playSFX('hurt'); lives--;
+        if (lives <= 0) gameState = 'GAMEOVER'; else loadLevel(zIdx, true);
+    }
+}
+
+function update() {
+    if (bannerT > 0) bannerT--;
+    if (gameState === 'INTRO') { if (--introTimer <= 0) gameState = 'PLAYING'; return; }
+    if (gameState !== 'PLAYING' && gameState !== 'CLEAR') return;
+
+    const z = ZONES[zIdx];
+    if (gameState === 'PLAYING') frames++;
+    if (sonic.super && frames % 60 === 0 && --sonic.rings <= 0) { sonic.rings = 0; sonic.super = false; }
+    if (sonic.invuln > 0) sonic.invuln--;
+
+    const topSpd = sonic.super ? 14.5 : 11.2, acc = sonic.super ? 0.55 : 0.38, fric = 0.26;
+
+    if (sonic.ground && Math.abs(sonic.vx) < 0.8 && keys['ArrowDown']) {
+        sonic.crouch = true;
+        if (keys['Space'] || keys['KeyZ']) {
+            if (!sonic.jPress) { sonic.dash = Math.min(sonic.dash + 3.8, 17); playSFX('boost'); burst(sonic.x - sonic.dir * 12, sonic.y + 12, '#ffd700', 4); }
+            sonic.jPress = true;
+        } else sonic.jPress = false;
+    } else {
+        if (sonic.crouch && sonic.dash > 0) { sonic.vx = sonic.dir * (8.5 + sonic.dash * 0.7); sonic.roll = true; sonic.dash = 0; playSFX('boost'); }
+        sonic.crouch = false;
+    }
+
+    if (!sonic.crouch && gameState === 'PLAYING') {
+        if (keys['ArrowRight']) { sonic.dir = 1; sonic.vx += sonic.vx < 0 ? fric * 2.2 : (sonic.vx < topSpd ? acc : 0); }
+        else if (keys['ArrowLeft']) { sonic.dir = -1; sonic.vx -= sonic.vx > 0 ? fric * 2.2 : (sonic.vx > -topSpd ? acc : 0); }
+        else sonic.vx = Math.abs(sonic.vx) <= fric ? 0 : sonic.vx - Math.sign(sonic.vx) * fric;
+        if (sonic.ground && keys['ArrowDown'] && Math.abs(sonic.vx) > 2.2) sonic.roll = true;
+    }
+    if (Math.abs(sonic.vx) < 1.2 && sonic.ground) sonic.roll = false;
+
+    if ((keys['Space'] || keys['KeyZ']) && !sonic.crouch && gameState === 'PLAYING') {
+        if (sonic.ground && !sonic.jPress) { sonic.vy = sonic.super ? -14.2 : -12.8; sonic.ground = false; sonic.jump = true; sonic.roll = true; sonic.jPress = true; playSFX('jump'); }
+    } else { sonic.jPress = false; if (sonic.jump && sonic.vy < -4.5) sonic.vy = -4.5; }
+
+    sonic.vy = Math.min(15, sonic.vy + 0.56);
+    sonic.x = Math.max(20, sonic.x + sonic.vx);
+    sonic.y += sonic.vy;
+
+    // Zone Gimmicks
+    for (const g of gimmicks) {
+        if (g.type === 'loop' && Math.abs(sonic.x - g.cx) < 35 && sonic.ground && Math.abs(sonic.vx) > 6.5) sonic.vx = sonic.dir * 12.8;
+        else if (g.type === 'palm' && ++g.t % 110 === 0 && Math.abs(sonic.x - g.x) < 420) shots.push({ x: g.x, y: g.y - 110, vx: sonic.x < g.x ? -3.5 : 3.5, vy: -2, life: 120 });
+        else if (g.type === 'boost' && sonic.ground && sonic.x > g.x && sonic.x < g.x + g.w && Math.abs(sonic.y + sonic.r - g.y) < 16) { sonic.vx = 15.5; sonic.dir = 1; sonic.roll = true; playSFX('boost'); }
+        else if (g.type === 'bumper') {
+            if (g.p > 0) g.p--;
+            if (Math.hypot(sonic.x - g.x, sonic.y - g.y) < sonic.r + g.r) {
+                const a = Math.atan2(sonic.y - g.y, sonic.x - g.x); sonic.vx = Math.cos(a) * 11.5; sonic.vy = Math.sin(a) * 11.5; g.p = 10; score += 100; playSFX('spring');
+            }
+        } else if (g.type === 'slot' && !g.used && Math.abs(sonic.x - g.x - 40) < 48 && Math.abs(sonic.y - g.y - 35) < 48) {
+            g.used = true; sonic.rings += 20; score += 777; playSFX('ring'); banner = "JACKPOT +20 RINGS!"; bannerT = 80;
+        } else if (g.type === 'seesaw' && sonic.vy >= 0 && sonic.x > g.x && sonic.x < g.x + g.w && Math.abs(sonic.y + sonic.r - g.y) < 18) {
+            sonic.vy = -16.5; sonic.ground = false; sonic.roll = true; playSFX('spring');
+        } else if (g.type === 'vine' && !g.pulled && Math.abs(sonic.x - g.x) < 28 && Math.abs(sonic.y - g.y) < 45) {
+            g.pulled = true; plats.push({ x: g.bx, y: 430, w: g.bw, h: 18, vine: true }); playSFX('ring'); banner = "VINE BRIDGE!"; bannerT = 70;
+        } else if (g.type === 'fan' && sonic.x > g.x && sonic.x < g.x + g
