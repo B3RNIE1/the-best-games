@@ -39,7 +39,6 @@
             display: block; width: 960px; height: 520px;
             max-width: 96vw; max-height: 70vh;
         }
-        /* Touchscreen Controls */
         .touch-bar {
             width: 100%; max-width: 960px;
             display: grid; grid-template-columns: 1fr 1.6fr 1fr; gap: 10px;
@@ -111,33 +110,33 @@ function playSFX(type) {
     }
 }
 
-// --- GAME CONSTANTS & STATE ---
-const SUMMIT = 1000; // 1,000 meters to the top!
+// --- LONGER 2,500M SUMMIT ---
+const SUMMIT = 2500;
+const CHECKPOINTS = [500, 1000, 1500, 2000];
+
 let checkpointsEnabled = true;
-let state = 'TITLE'; // TITLE, PLAYING, FALLING, VICTORY
+let state = 'TITLE';
 let bestAltitude = parseInt(localStorage.getItem('tbg_sisyphus_best') || '0');
 let fallsCount = 0;
 let activeCheckpoint = 0;
 
-// Boulder 3D Physics State
 const boulder = {
-    x: 0,          // Lateral position (-1.0 to +1.0 is on the mountain path)
-    z: 0,          // Altitude in meters (0 to 1000)
+    x: 0,
+    z: 0,
     vx: 0,
     vz: 0,
-    rotX: 0,       // Forward/backward roll angle
-    rotZ: 0,       // Sideways tilt
-    fallY: 0,      // Vertical drop when falling off cliff
+    rotX: 0,
+    rotZ: 0,
+    fallY: 0,
     stamina: 100
 };
 
-let obstacles = []; // { z, x, w, type: 'spike' | 'pillar' | 'wind', vx }
+let obstacles = [];
 let particles = [];
 let windForce = 0;
 let bannerMsg = "";
 let bannerTimer = 0;
 
-// Controls (Keyboard + Touchscreen)
 const input = { push: false, left: false, right: false };
 
 window.addEventListener('keydown', e => {
@@ -192,30 +191,27 @@ function showBanner(txt) {
 
 function generateMountain() {
     obstacles = [];
-    for (let z = 45; z < SUMMIT - 25; z += 26) {
-        const difficulty = z / SUMMIT; // 0.0 -> 1.0 as you get higher
+    for (let z = 55; z < SUMMIT - 35; z += 34) {
+        const difficulty = z / SUMMIT;
         const roll = Math.random();
 
-        if (roll < 0.42) {
-            // Moving or Stationary Spike Hazard
+        if (roll < 0.44) {
             obstacles.push({
                 type: 'spike',
                 z,
-                x: (Math.random() - 0.5) * 1.3,
-                w: 0.24,
-                vx: difficulty > 0.25 ? (Math.random() < 0.5 ? 1 : -1) * (0.008 + difficulty * 0.014) : 0
+                x: (Math.random() - 0.5) * 1.35,
+                w: 0.21,
+                vx: difficulty > 0.2 ? (Math.random() < 0.5 ? 1 : -1) * (0.007 + difficulty * 0.015) : 0
             });
-        } else if (roll < 0.78) {
-            // Stone Pillar Bumper (Knocks boulder sideways!)
+        } else if (roll < 0.80) {
             obstacles.push({
                 type: 'pillar',
                 z,
-                x: (Math.random() - 0.5) * 1.25,
-                w: 0.22,
+                x: (Math.random() - 0.5) * 1.3,
+                w: 0.19,
                 vx: 0
             });
         } else {
-            // Crosswind Gust Zone
             obstacles.push({
                 type: 'wind',
                 z,
@@ -257,28 +253,26 @@ function triggerFall(reason) {
     }, 1200);
 }
 
-// --- 3D PROJECTION HELPER ---
-// Projects mountain world coords (x: -1..1, z: distance ahead of camera) onto 2D screen
+// --- HIGH-VISIBILITY 3D PROJECTION ---
 function project3D(worldX, distAhead, extraY = 0) {
     const W = canvas.width;
     const H = canvas.height;
-    const fov = 340;
-    const camZ = 14;
+    const fov = 330;
+    const camZ = 16;
     const depth = distAhead + camZ;
     if (depth <= 1) return null;
 
     const scale = fov / depth;
-    // Steep uphill incline: higher distAhead rises upward on screen!
-    const slopeRise = distAhead * 11.5;
-    const screenX = W / 2 + worldX * 260 * scale;
-    const screenY = H * 0.84 - slopeRise * (scale * 0.16) - extraY * scale;
+    // Higher camera elevation so the mountain path ahead stretches clearly into view
+    const slopeRise = distAhead * 14.5;
+    const screenX = W / 2 + worldX * 265 * scale;
+    const screenY = H * 0.88 - slopeRise * (scale * 0.18) - extraY * scale;
 
     return { x: screenX, y: screenY, scale };
 }
 
 function getPathHalfWidth(z) {
-    // Path narrows near the top of the mountain!
-    return Math.max(0.62, 1.0 - (z / SUMMIT) * 0.35);
+    return Math.max(0.60, 1.0 - (z / SUMMIT) * 0.36);
 }
 
 // --- UPDATE LOOP ---
@@ -287,55 +281,53 @@ function update() {
 
     if (state === 'FALLING') {
         boulder.fallY -= 14;
-        boulder.z = Math.max(0, boulder.z - 0.6);
-        boulder.rotX -= 0.15;
+        boulder.z = Math.max(0, boulder.z - 0.65);
+        boulder.rotX -= 0.16;
         return;
     }
 
     if (state !== 'PLAYING') return;
 
-    const slopeGravity = 0.14 + (boulder.z / SUMMIT) * 0.08;
+    const slopeGravity = 0.13 + (boulder.z / SUMMIT) * 0.08;
 
-    // Pushing Uphill vs Gravity Rollback
+    // Heavier, longer uphill push speed
     if (input.push && boulder.stamina > 0) {
-        const pushPower = 0.34;
-        boulder.vz += (pushPower - boulder.vz) * 0.12;
-        boulder.stamina = Math.max(0, boulder.stamina - 0.14);
+        const pushPower = 0.25;
+        boulder.vz += (pushPower - boulder.vz) * 0.10;
+        boulder.stamina = Math.max(0, boulder.stamina - 0.10);
     } else {
-        // Gravity pulls the boulder back down the hill!
-        boulder.vz -= slopeGravity * 0.06;
-        boulder.vz = Math.max(-0.55, boulder.vz);
+        boulder.vz -= slopeGravity * 0.055;
+        boulder.vz = Math.max(-0.52, boulder.vz);
         boulder.stamina = Math.min(100, boulder.stamina + 0.45);
     }
 
     // Steering Left / Right
-    const steerAcc = 0.0055;
+    const steerAcc = 0.0052;
     if (input.left) boulder.vx -= steerAcc;
     if (input.right) boulder.vx += steerAcc;
     boulder.vx *= 0.88;
 
-    // Check Wind Gust Zones
+    // Wind Gust Zones
     windForce = 0;
     for (const ob of obstacles) {
-        if (ob.type === 'wind' && Math.abs(ob.z - boulder.z) < 8) {
-            windForce = ob.dir * 0.0042;
+        if (ob.type === 'wind' && Math.abs(ob.z - boulder.z) < 9) {
+            windForce = ob.dir * 0.0038;
             boulder.vx += windForce;
         }
     }
 
     boulder.x += boulder.vx;
     boulder.z = Math.max(0, boulder.z + boulder.vz);
-    boulder.rotX += boulder.vz * 0.14;
+    boulder.rotX += boulder.vz * 0.18;
     boulder.rotZ += boulder.vx * 1.4;
 
-    // Update Best Altitude & Checkpoints (250m, 500m, 750m)
     const curAlt = Math.floor(boulder.z);
     if (curAlt > bestAltitude) {
         bestAltitude = curAlt;
         localStorage.setItem('tbg_sisyphus_best', bestAltitude);
     }
 
-    [250, 500, 750].forEach(cp => {
+    CHECKPOINTS.forEach(cp => {
         if (checkpointsEnabled && boulder.z >= cp && activeCheckpoint < cp) {
             activeCheckpoint = cp;
             playSFX('cp');
@@ -343,7 +335,6 @@ function update() {
         }
     });
 
-    // Check Summit Victory!
     if (boulder.z >= SUMMIT) {
         boulder.z = SUMMIT;
         state = 'VICTORY';
@@ -351,40 +342,38 @@ function update() {
         return;
     }
 
-    // Check Cliff Edge Fall!
     const halfW = getPathHalfWidth(boulder.z);
-    if (Math.abs(boulder.x) > halfW + 0.08) {
+    if (Math.abs(boulder.x) > halfW + 0.06) {
         triggerFall("FELL OFF THE CLIFF!");
         return;
     }
 
-    // Update Obstacles & Collisions
+    // Obstacle Collisions (Tightened hitbox to match smaller boulder)
     for (const ob of obstacles) {
         if (ob.vx) {
             ob.x += ob.vx;
-            const limit = getPathHalfWidth(ob.z) - 0.15;
+            const limit = getPathHalfWidth(ob.z) - 0.14;
             if (ob.x < -limit || ob.x > limit) ob.vx *= -1;
         }
 
         const dz = Math.abs(ob.z - boulder.z);
         const dx = Math.abs(ob.x - boulder.x);
 
-        if (dz < 2.2 && dx < ob.w) {
+        if (dz < 1.9 && dx < ob.w * 0.85) {
             if (ob.type === 'spike') {
                 triggerFall("SHATTERED ON SPIKES!");
                 return;
             } else if (ob.type === 'pillar') {
-                // Knock boulder backward & sideways!
-                boulder.vz = -0.38;
-                boulder.vx += (boulder.x >= ob.x ? 0.065 : -0.065);
+                boulder.vz = -0.35;
+                boulder.vx += (boulder.x >= ob.x ? 0.06 : -0.06);
                 playSFX('bump');
-                for (let i = 0; i < 12; i++) {
+                for (let i = 0; i < 10; i++) {
                     particles.push({
-                        x: boulder.x, z: boulder.z, y: 12,
+                        x: boulder.x, z: boulder.z, y: 10,
                         vx: (Math.random() - 0.5) * 0.08,
                         vz: (Math.random() - 0.5) * 1.5,
                         vy: Math.random() * 5,
-                        life: 22
+                        life: 20
                     });
                 }
             }
@@ -403,7 +392,6 @@ function draw() {
     const W = canvas.width;
     const H = canvas.height;
 
-    // Deep Cosmic Mountain Sky
     const sky = ctx.createLinearGradient(0, 0, 0, H);
     sky.addColorStop(0, '#030105');
     sky.addColorStop(0.55, '#19062e');
@@ -411,9 +399,9 @@ function draw() {
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, H);
 
-    // Distant Glowing Summit Peak
+    // Distant Summit Peak
     const summitProg = boulder.z / SUMMIT;
-    const peakY = 145 + (1 - summitProg) * 80;
+    const peakY = 120 + (1 - summitProg) * 90;
     ctx.fillStyle = 'rgba(176, 38, 255, 0.22)';
     ctx.beginPath();
     ctx.moveTo(W * 0.15, H);
@@ -421,10 +409,10 @@ function draw() {
     ctx.lineTo(W * 0.85, H);
     ctx.fill();
 
-    // Draw 3D Mountain Ramp Segments (Back-to-Front)
-    const viewDist = 130;
-    const step = 4;
-    const startZ = Math.floor(boulder.z / step) * step - 8;
+    // Draw 3D Mountain Ramp Segments (Extended View Distance)
+    const viewDist = 175;
+    const step = 5;
+    const startZ = Math.floor(boulder.z / step) * step - 10;
 
     for (let z = startZ + viewDist; z >= startZ; z -= step) {
         if (z < 0 || z > SUMMIT + 20) continue;
@@ -441,7 +429,7 @@ function draw() {
         if (!p1L || !p2L) continue;
 
         const isAlt = (Math.floor(z / step) % 2 === 0);
-        const isCheckpointTile = [250, 500, 750].some(cp => Math.abs(z - cp) <= step);
+        const isCheckpointTile = CHECKPOINTS.some(cp => Math.abs(z - cp) <= step);
         const isSummitTile = z >= SUMMIT - step;
 
         ctx.fillStyle = isSummitTile ? '#ffd700' : (isCheckpointTile ? '#00ff66' : (isAlt ? '#170829' : '#220c3d'));
@@ -453,7 +441,6 @@ function draw() {
         ctx.closePath();
         ctx.fill();
 
-        // Glowing Neon Cliff Edges
         ctx.strokeStyle = isSummitTile ? '#ffffff' : '#b026ff';
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -462,7 +449,7 @@ function draw() {
         ctx.stroke();
     }
 
-    // Draw 3D Obstacles (Back-to-Front)
+    // Draw 3D Obstacles
     const visibleObs = obstacles
         .filter(o => o.z >= boulder.z - 4 && o.z <= boulder.z + viewDist)
         .sort((a, b) => b.z - a.z);
@@ -473,37 +460,36 @@ function draw() {
         if (!center) continue;
 
         if (ob.type === 'spike') {
-            const sz = 28 * center.scale;
+            const sz = 24 * center.scale;
             ctx.fillStyle = '#ff2a55';
             ctx.beginPath();
             ctx.moveTo(center.x - sz, center.y);
-            ctx.lineTo(center.x, center.y - sz * 1.6);
+            ctx.lineTo(center.x, center.y - sz * 1.5);
             ctx.lineTo(center.x + sz, center.y);
             ctx.fill();
             ctx.strokeStyle = '#ffffff';
             ctx.lineWidth = 1.5;
             ctx.stroke();
         } else if (ob.type === 'pillar') {
-            const pw = 26 * center.scale;
-            const ph = 64 * center.scale;
+            const pw = 22 * center.scale;
+            const ph = 54 * center.scale;
             ctx.fillStyle = '#00e5ff';
             ctx.fillRect(center.x - pw / 2, center.y - ph, pw, ph);
             ctx.strokeStyle = '#ffffff';
             ctx.strokeRect(center.x - pw / 2, center.y - ph, pw, ph);
         } else if (ob.type === 'wind') {
-            ctx.fillStyle = 'rgba(0, 229, 255, 0.16)';
-            ctx.fillRect(center.x - 160 * center.scale, center.y - 35 * center.scale, 320 * center.scale, 35 * center.scale);
+            ctx.fillStyle = 'rgba(0, 229, 255, 0.14)';
+            ctx.fillRect(center.x - 160 * center.scale, center.y - 30 * center.scale, 320 * center.scale, 30 * center.scale);
         }
     }
 
-    // --- DRAW 3D SHADED BOULDER & SISYPHUS ---
-    const bPos = project3D(boulder.x, 4, boulder.fallY);
+    // --- COMPACT 3D BOULDER & SISYPHUS (CLEAR VIEW AHEAD!) ---
+    const bPos = project3D(boulder.x, 3, boulder.fallY);
     if (bPos) {
-        const rad = 42 * bPos.scale;
+        const rad = 23 * bPos.scale; // Compact radius so the road ahead is wide open!
         const bx = bPos.x;
         const by = bPos.y - rad * 0.85;
 
-        // Ground Contact Shadow
         if (state !== 'FALLING') {
             ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
             ctx.beginPath();
@@ -511,7 +497,6 @@ function draw() {
             ctx.fill();
         }
 
-        // 3D Spherical Lighting Gradient on Boulder
         const sphereGrad = ctx.createRadialGradient(bx - rad * 0.3, by - rad * 0.35, rad * 0.1, bx, by, rad);
         sphereGrad.addColorStop(0, '#e0aaff');
         sphereGrad.addColorStop(0.55, '#6a0dad');
@@ -522,46 +507,42 @@ function draw() {
         ctx.arc(bx, by, rad, 0, Math.PI * 2);
         ctx.fill();
 
-        // Rotating 3D Rock Cracks / Latitude Lines to Show Spin!
+        // Spinning Latitude Band
         ctx.save();
         ctx.beginPath();
         ctx.arc(bx, by, rad, 0, Math.PI * 2);
         ctx.clip();
 
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.lineWidth = 2;
         const bandOffset = Math.sin(boulder.rotX) * rad * 0.75;
         ctx.beginPath();
         ctx.ellipse(bx, by + bandOffset, rad * 0.98, Math.abs(Math.cos(boulder.rotX)) * rad * 0.35, boulder.rotZ * 0.2, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
 
-        // Glowing Rim
         ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
         ctx.arc(bx, by, rad, 0, Math.PI * 2);
         ctx.stroke();
 
-        // Sisyphus Silhouette Pushing Behind the Boulder!
+        // Compact Sisyphus Figure Pushing Behind Boulder
         if (state !== 'FALLING') {
-            const lean = input.push ? -10 : 0;
+            const lean = input.push ? -7 : 0;
             ctx.fillStyle = '#00ff66';
-            // Body
             ctx.beginPath();
-            ctx.moveTo(bx - 6, bPos.y + 8);
-            ctx.lineTo(bx + 6, bPos.y + 8);
-            ctx.lineTo(bx + 4, bPos.y - 24 + lean);
-            ctx.lineTo(bx - 4, bPos.y - 24 + lean);
+            ctx.moveTo(bx - 4, bPos.y + 6);
+            ctx.lineTo(bx + 4, bPos.y + 6);
+            ctx.lineTo(bx + 3, bPos.y - 16 + lean);
+            ctx.lineTo(bx - 3, bPos.y - 16 + lean);
             ctx.fill();
-            // Head
             ctx.beginPath();
-            ctx.arc(bx, bPos.y - 32 + lean, 7, 0, Math.PI * 2);
+            ctx.arc(bx, bPos.y - 21 + lean, 5, 0, Math.PI * 2);
             ctx.fill();
         }
     }
 
-    // Sparks / Rock Dust
     particles.forEach(pt => {
         const p = project3D(pt.x, pt.z - boulder.z, pt.y);
         if (p) {
@@ -572,26 +553,25 @@ function draw() {
 
     // --- HUD ---
     ctx.fillStyle = 'rgba(10, 3, 18, 0.82)';
-    ctx.fillRect(16, 16, 235, 92);
+    ctx.fillRect(16, 16, 250, 92);
     ctx.strokeStyle = '#b026ff';
-    ctx.strokeRect(16, 16, 235, 92);
+    ctx.strokeRect(16, 16, 250, 92);
 
     ctx.textAlign = 'left';
     ctx.fillStyle = '#ffd700';
-    ctx.font = "900 18px 'Orbitron', sans-serif";
+    ctx.font = "900 17px 'Orbitron', sans-serif";
     ctx.fillText(`ALTITUDE: ${Math.floor(boulder.z)}M / ${SUMMIT}M`, 28, 42);
 
     ctx.fillStyle = '#cfa8ff';
     ctx.font = "700 12px 'Orbitron', sans-serif";
     ctx.fillText(`BEST: ${bestAltitude}M  •  FALLS: ${fallsCount}`, 28, 66);
 
-    // Grip / Push Stamina Bar
     ctx.fillStyle = 'rgba(255,255,255,0.15)';
-    ctx.fillRect(28, 80, 208, 12);
+    ctx.fillRect(28, 80, 222, 12);
     ctx.fillStyle = boulder.stamina > 25 ? '#00ff66' : '#ff2a55';
-    ctx.fillRect(28, 80, 208 * (boulder.stamina / 100), 12);
+    ctx.fillRect(28, 80, 222 * (boulder.stamina / 100), 12);
 
-    // Right-Side Vertical Mountain Progress Meter
+    // Right-Side Vertical Progress Bar
     const barX = W - 34, barY = 40, barH = H - 80;
     ctx.fillStyle = 'rgba(255,255,255,0.14)';
     ctx.fillRect(barX, barY, 12, barH);
@@ -599,7 +579,6 @@ function draw() {
     ctx.fillStyle = '#ffd700';
     ctx.fillRect(barX, barY + barH - fillH, 12, fillH);
 
-    // Wind Warning
     if (windForce !== 0) {
         ctx.textAlign = 'center';
         ctx.fillStyle = '#00e5ff';
@@ -614,7 +593,6 @@ function draw() {
         ctx.fillText(bannerMsg, W / 2, 120);
     }
 
-    // Overlays
     if (state === 'TITLE' || state === 'VICTORY') {
         ctx.fillStyle = 'rgba(3, 1, 5, 0.85)';
         ctx.fillRect(0, 0, W, H);
@@ -626,14 +604,14 @@ function draw() {
             ctx.fillText("THE GAME OF SISYPHUS 3D", W / 2, 200);
             ctx.fillStyle = '#e0aaff';
             ctx.font = "700 17px 'Orbitron'";
-            ctx.fillText("PUSH THE 3D BOULDER TO 1,000M — DON'T LET IT ROLL BACK!", W / 2, 250);
+            ctx.fillText("PUSH THE 3D BOULDER TO 2,500M — DON'T LET IT ROLL BACK!", W / 2, 250);
             ctx.fillStyle = '#00ff66';
             ctx.font = "700 18px 'Orbitron'";
             ctx.fillText("HOLD [W / SPACE] OR TAP 'PUSH UP' TO BEGIN", W / 2, 310);
         } else {
             ctx.fillStyle = '#00ff66';
             ctx.font = "900 44px 'Orbitron'";
-            ctx.fillText("SUMMIT CONQUERED (1,000M)!", W / 2, 205);
+            ctx.fillText("SUMMIT CONQUERED (2,500M)!", W / 2, 205);
             ctx.fillStyle = '#ffffff';
             ctx.font = "700 20px 'Orbitron'";
             ctx.fillText(`TOTAL FALLS: ${fallsCount}  •  PRESS SPACE OR TAP TO CLIMB AGAIN`, W / 2, 265);
