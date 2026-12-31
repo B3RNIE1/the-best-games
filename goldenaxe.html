@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GOLDEN AXE | THE BEST GAMES</title>
+    <link rel="preconnect" href="https://googleapis.com">
+    <link rel="preconnect" href="https://gstatic.com" crossorigin>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+        body {
+            background-color: #030105; color: #fff;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            display: flex; flex-direction: column; align-items: center;
+            justify-content: center; min-height: 100vh; overflow: hidden;
+        }
+        .top-bar {
+            width: 100%; max-width: 960px; display: flex; flex-wrap: wrap;
+            justify-content: space-between; align-items: center; gap: 10px;
+            padding: 10px 16px; margin-bottom: 8px;
+        }
+        .btn {
+            text-decoration: none; color: #e0aaff; font-family: 'Orbitron', sans-serif;
+            font-size: 0.76rem; font-weight: 700; padding: 8px 14px;
+            border-radius: 8px; border: 1px solid rgba(176, 38, 255, 0.55);
+            background: rgba(18, 7, 29, 0.88); box-shadow: 0 0 12px rgba(176, 38, 255, 0.3);
+            cursor: pointer; transition: 0.2s;
+        }
+        .btn:hover, .btn.active {
+            color: #fff; border-color: #ffd700;
+            background: linear-gradient(90deg, #6a0dad, #b026ff);
+        }
+        .game-frame {
+            position: relative; border: 2px solid #b026ff; border-radius: 12px;
+            box-shadow: 0 0 38px rgba(176, 38, 255, 0.5); overflow: hidden; background: #000;
+        }
+        canvas { display: block; width: 960px; height: 520px; max-width: 96vw; max-height: 75vh; }
+        .controls-bar { margin-top: 10px; font-size: 0.8rem; color: #c7b3d9; text-align: center; }
+        .key {
+            display: inline-block; background: rgba(176, 38, 255, 0.25);
+            border: 1px solid rgba(224, 170, 255, 0.45); padding: 2px 7px;
+            border-radius: 5px; font-family: 'Orbitron', sans-serif;
+            font-size: 0.7rem; color: #fff; margin: 0 2px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">
+        <a href="index.html" class="btn">← BACK TO HUB</a>
+        <div style="display:flex; gap:8px;">
+            <button class="btn active" data-hero="0">AX BATTLER</button>
+            <button class="btn" data-hero="1">TYRIS FLARE</button>
+            <button class="btn" data-hero="2">GILIUS</button>
+        </div>
+    </div>
+
+    <div class="game-frame">
+        <canvas id="ga" width="960" height="520"></canvas>
+    </div>
+
+    <div class="controls-bar">
+        <span class="key">WASD</span> / <span class="key">Arrows</span> Move &nbsp;|&nbsp;
+        <span class="key">Z</span> / <span class="key">J</span> Slash &amp; Dragon Fire &nbsp;|&nbsp;
+        <span class="key">X</span> / <span class="key">SPACE</span> Jump &nbsp;|&nbsp;
+        <span class="key">C</span> / <span class="key">L</span> Cast Magic
+    </div>
+
+<script>
+const canvas = document.getElementById('ga');
+const ctx = canvas.getContext('2d');
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+function playSFX(type) {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    if (type === 'slash') {
+        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(340, now); osc.frequency.exponentialRampToValueAtTime(90, now + 0.11);
+        gain.gain.setValueAtTime(0.08, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.start(now); osc.stop(now + 0.12);
+    } else if (type === 'hit') {
+        osc.type = 'square'; osc.frequency.setValueAtTime(160, now); osc.frequency.exponentialRampToValueAtTime(55, now + 0.14);
+        gain.gain.setValueAtTime(0.11, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.start(now); osc.stop(now + 0.15);
+    } else if (type === 'pickup') {
+        osc.type = 'sine'; osc.frequency.setValueAtTime(620, now); osc.frequency.exponentialRampToValueAtTime(1180, now + 0.14);
+        gain.gain.setValueAtTime(0.09, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.start(now); osc.stop(now + 0.15);
+    } else if (type === 'magic') {
+        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(120, now); osc.frequency.exponentialRampToValueAtTime(780, now + 0.55);
+        gain.gain.setValueAtTime(0.14, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+        osc.start(now); osc.stop(now + 0.6);
+    }
+}
+
+const HEROES = [
+    { name: "AX BATTLER",  color: "#3b82f6", hair: "#78350f", magicName: "VOLCANO EARTH", magicCol: "#ff6b00", maxPots: 6, spd: 3.8, dmg: 12 },
+    { name: "TYRIS FLARE", color: "#ef4444", hair: "#991b1b", magicName: "INFERNO DRAGON", magicCol: "#ff2a55", maxPots: 9, spd: 4.3, dmg: 10 },
+    { name: "GILIUS",      color: "#22c55e", hair: "#e2e8f0", magicName: "THUNDERSTORM",   magicCol: "#00e5ff", maxPots: 4, spd: 3.5, dmg: 15 }
+];
+
+const STAGES = [
+    { name: "TURTLE VILLAGE",      sky: "#1e1b4b", ground1: "#365314", ground2: "#1a2e05", len: 2600, bossName: "BAD BROTHER" },
+    { name: "EAGLE ISLAND",        sky: "#311042", ground1: "#78350f", ground2: "#451a03", len: 2800, bossName: "SKELETON KING" },
+    { name: "DEATH ADDER CASTLE",  sky: "#1f0518", ground1: "#334155", ground2: "#0f172a", len: 3000, bossName: "DEATH ADDER" }
+];
+
+let heroIdx = 0, stageIdx = 0, state = 'TITLE', camX = 0, lockedX = null, waveIdx = 0;
+let magicFlash = 0, magicColor = "#ff6b00", score = 0;
+
+const player = {
+    x: 150, y: 390, z: 0, vz: 0, dir: 1,
+    hp: 100, maxHp: 100, pots: 3,
+    atkTimer: 0, invuln: 0, riding: false
+};
+
+let enemies = [], items = [], fireballs = [], particles = [], waves = [];
+const keys = {};
+
+window.addEventListener('keydown', e => {
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+    if ((state === 'TITLE' || state === 'GAMEOVER' || state === 'VICTORY') && (e.code === 'Space' || e.code === 'Enter')) {
+        startGame(); return;
+    }
+    if (!keys[e.code] && state === 'PLAYING') {
+        if (e.code === 'KeyZ' || e.code === 'KeyJ') triggerAttack();
+        if (e.code === 'KeyX' || e.code === 'KeyK' || e.code === 'Space') triggerJump();
+        if (e.code === 'KeyC' || e.code === 'KeyL') castMagic();
+    }
+    keys[e.code] = true;
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+document.querySelectorAll('[data-hero]').forEach(btn => {
+    btn.onclick = () => {
+        document.querySelectorAll('[data-hero]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        heroIdx = parseInt(btn.dataset.hero);
+        btn.blur();
+        if (state !== 'TITLE') startGame();
+    };
+});
+
+function startGame() {
+    stageIdx = 0; score = 0;
+    const h = HEROES[heroIdx];
+    Object.assign(player, { x: 150, y: 390, z: 0, vz: 0, dir: 1, hp: 100, pots: 3, atkTimer: 0, invuln: 0, riding: false });
+    loadStage(0);
+    state = 'PLAYING';
+}
+
+function loadStage(idx) {
+    stageIdx = idx;
+    const st = STAGES[idx];
+    camX = 0; lockedX = null; waveIdx = 0;
+    player.x = 140; player.y = 390; player.z = 0;
+    enemies = []; items = []; fireballs = []; particles = [];
+
+    // 3 Ambush Waves + Final Boss Wave per Stage
+    waves = [
+        { triggerX: 550,  spawned: false, list: [ { type: 'heninger', dx: 460, y: 360 }, { type: 'longmoan', dx: 510, y: 430 }, { type: 'elf', dx: 480, y: 395 } ] },
+        { triggerX: 1250, spawned: false, list: [ { type: 'skeleton', dx: 470, y: 365 }, { type: 'heninger', dx: 520, y: 425 }, { type: 'dragon_rider', dx: 540, y: 395 } ] },
+        { triggerX: 1950, spawned: false, list: [ { type: 'knight', dx: 480, y: 375 }, { type: 'skeleton', dx: 520, y: 435 }, { type: 'elf', dx: 500, y: 355 } ] },
+        { triggerX: st.len - 500, spawned: false, list: [ { type: 'boss', name: st.bossName, dx: 480, y: 395 }, { type: 'skeleton', dx: 530, y: 350 } ] }
+    ];
+}
+
+function spawnEnemy(spec, baseX) {
+    const stats = {
+        heninger:     { hp: 32,  spd: 1.7, dmg: 8,  col: '#a855f7', w: 34, h: 66 },
+        longmoan:     { hp: 38,  spd: 1.9, dmg: 10, col: '#eab308', w: 34, h: 66 },
+        skeleton:     { hp: 48,  spd: 2.3, dmg: 12, col: '#e2e8f0', w: 34, h: 68 },
+        knight:       { hp: 65,  spd: 1.5, dmg: 15, col: '#38bdf8', w: 40, h: 74 },
+        dragon_rider: { hp: 45,  spd: 2.0, dmg: 12, col: '#f97316', w: 46, h: 70, hasDragon: true },
+        elf:          { hp: 18,  spd: 2.8, dmg: 0,  col: '#3b82f6', w: 26, h: 48, isElf: true },
+        boss:         { hp: 140 + stageIdx * 40, spd: 1.8, dmg: 18, col: '#ff2a55', w: 54, h: 92, isBoss: true, name: spec.name }
+    }[spec.type];
+
+    enemies.push({
+        type: spec.type, ...stats, maxHp: stats.hp,
+        x: baseX + spec.dx, y: spec.y, dir: -1,
+        atkCooldown: 50, flash: 0
+    });
+}
+
+function triggerJump() {
+    if (player.z === 0) {
+        player.vz = 11.5;
+        playSFX('slash');
+    }
+}
+
+function triggerAttack() {
+    if (player.atkTimer > 0) return;
+    player.atkTimer = 15;
+    playSFX('slash');
+
+    if (player.riding) {
+        fireballs.push({ x: player.x + player.dir * 45, y: player.y - 25, vx: player.dir * 9.5, life: 55 });
+        return;
+    }
+
+    const h = HEROES[heroIdx];
+    const dmg = h.dmg + (player.z > 0 ? 8 : 0);
+
+    enemies.forEach(e => {
+        if (e.hp <= 0) return;
+        const dx = (e.x - player.x) * player.dir;
+        const dy = Math.abs(e.y - player.y);
+        if (dx > -15 && dx < 85 && dy < 34) {
+            e.hp -= dmg;
+            e.flash = 8;
+            e.x += player.dir * 22;
+            playSFX('hit');
+            spawnParticles(e.x, e.y - 35, '#ffd700', 8);
+
+            if (e.isElf) {
+                // Magic Elf drops Blue Potions or Health Meat when struck!
+                items.push({ x: e.x, y: e.y, type: Math.random() < 0.7 ? 'pot' : 'meat' });
+            }
+
+            if (e.hp <= 0) {
+                score += e.isBoss ? 2500 : 250;
+                if (e.hasDragon) {
+                    items.push({ x: e.x, y: e.y, type: 'dragon' });
+                }
+            }
+        }
+    });
+}
+
+function castMagic() {
+    if (player.pots <= 0 || magicFlash > 0) return;
+    const h = HEROES[heroIdx];
+    const power = player.pots * 16;
+    player.pots = 0;
+    magicFlash = 45;
+    magicColor = h.magicCol;
+    playSFX('magic');
+
+    enemies.forEach(e => {
+        if (e.hp > 0 && Math.abs(e.x - (camX + 480)) < 520) {
+            e.hp -= power;
+            e.flash = 16;
+            spawnParticles(e.x, e.y - 40, h.magicCol, 22);
+            if (e.hp <= 0) score += e.isBoss ? 2500 : 250;
+        }
+    });
+}
+
+function spawnParticles(x, y, col, n) {
+    for (let i = 0; i < n; i++) {
+        particles.push({ x, y, vx: (Math.random() - 0.5) * 8, vy: -Math.random() * 7, life: 22, col });
+    }
+}
+
+function update() {
+    if (state !== 'PLAYING') return;
+    const h = HEROES[heroIdx];
+    const st = STAGES[stageIdx];
+
+    if (player.atkTimer > 0) player.atkTimer--;
+    if (player.invuln > 0) player.invuln--;
+    if (magicFlash > 0) magicFlash--;
+
+    // Movement (2.5D Belt-Scroller X & Y Depth)
+    let mx = 0, my = 0;
+    if (keys['ArrowLeft'] || keys['KeyA']) { mx = -1; player.dir = -1; }
+    if (keys['ArrowRight'] || keys['KeyD']) { mx = 1; player.dir = 1; }
+    if (keys['ArrowUp'] || keys['KeyW']) my = -1;
+    if (keys['ArrowDown'] || keys['KeyS']) my = 1;
+
+    const spd = player.riding ? h.spd * 1.25 : h.spd;
+    player.x += mx * spd;
+    player.y = Math.max(310, Math.min(485, player.y + my * (spd * 0.72)));
+
+    // Camera Scroll Lock during Ambush Waves
+    const maxCam = lockedX !== null ? lockedX : st.len - canvas.width;
+    if (lockedX === null && player.x - camX > 420) {
+        camX = Math.min(maxCam, player.x - 420);
+    }
+    player.x = Math.max(camX + 35, Math.min(camX + canvas.width - 35, player.x));
+
+    // Jump Z-Axis
+    if (player.z > 0 || player.vz > 0) {
+        player.z += player.vz;
+        player.vz -= 0.65;
+        if (player.z <= 0) { player.z = 0; player.vz = 0; }
+    }
+
+    // Trigger Ambush Waves
+    waves.forEach(w => {
+        if (!w.spawned && player.x >= w.triggerX) {
+            w.spawned = true;
+            lockedX = camX;
+            w.list.forEach(sp => spawnEnemy(sp, camX + 480));
+        }
+    });
+
+    // Unlock Screen once Wave is Cleared!
+    enemies = enemies.filter(e => e.hp > 0);
+    if (lockedX !== null && enemies.length === 0) {
+        lockedX = null;
+        if (waves[waves.length - 1].spawned) {
+            // Stage Boss Defeated!
+            if (stageIdx + 1 < STAGES.length) {
+                loadStage(stageIdx + 1);
+            } else {
+                state = 'VICTORY';
+            }
+            return;
+        }
+    }
+
+    // Dragon Fireballs
+    for (let i = fireballs.length - 1; i >= 0; i--) {
+        const fb = fireballs[i];
+        fb.x += fb.vx; fb.life--;
+        enemies.forEach(e => {
+            if (e.hp > 0 && Math.abs(e.x - fb.x) < 35 && Math.abs(e.y - fb.y) < 35) {
+                e.hp -= 24; e.flash = 10; fb.life = 0; playSFX('hit');
+                spawnParticles(e.x, e.y - 30, '#ff6b00', 14);
+                if (e.hp <= 0) score += 250;
+            }
+        });
+        if (fb.life <= 0) fireballs.splice(i, 1);
+    }
+
+    // Enemy AI
+    enemies.forEach(e => {
+        if (e.flash > 0) e.flash--;
+        if (e.isElf) {
+            // Blue Elf dashes around trying to escape!
+            e.x += Math.sin(Date.now() * 0.005) * 3.2;
+            return;
+        }
+
+        const dx = player.x - e.x;
+        const dy = player.y - e.y;
+        e.dir = dx >= 0 ? 1 : -1;
+
+        if (Math.abs(dx) > 52 || Math.abs(dy) > 16) {
+            e.x += Math.sign(dx) * e.spd;
+            e.y += Math.sign(dy) * (e.spd * 0.65);
+        } else {
+            e.atkCooldown--;
+            if (e.atkCooldown <= 0 && player.invuln === 0 && player.z < 20) {
+                e.atkCooldown = 65;
+                playSFX('hit');
+                if (player.riding) {
+                    player.riding = false;
+                    player.invuln = 45;
+                } else {
+                    player.hp -= e.dmg;
+                    player.invuln = 45;
+                    if (player.hp <= 0) state = 'GAMEOVER';
+                }
+            }
+        }
+    });
+
+    // Pickups (Blue Magic Potions, Health Meat, Rideable Dragon)
+    for (let i = items.length - 1; i >= 0; i--) {
+        const it = items[i];
+        if (Math.abs(player.x - it.x) < 38 && Math.abs(player.y - it.y) < 28) {
+            playSFX('pickup');
+            if (it.type === 'pot') player.pots = Math.min(h.maxPots, player.pots + 1);
+            else if (it.type === 'meat') player.hp = Math.min(player.maxHp, player.hp + 30);
+            else if (it.type === 'dragon') player.riding = true;
+            items.splice(i, 1);
+        }
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i]; pt.x += pt.vx; pt.y += pt.vy; pt.life--;
+        if (pt.life <= 0) particles.splice(i, 1);
+    }
+}
+
+function draw() {
+    const st = STAGES[stageIdx];
+    const h = HEROES[heroIdx];
+
+    // Sky & Parallax Hills
+    ctx.fillStyle = st.sky;
+    ctx.fillRect(0, 0, canvas.width, 300);
+
+    // Belt-Scroller Ground Path
+    const gGrad = ctx.createLinearGradient(0, 290, 0, canvas.height);
+    gGrad.addColorStop(0, st.ground1);
+    gGrad.addColorStop(1, st.ground2);
+    ctx.fillStyle = gGrad;
+    ctx.fillRect(0, 290, canvas.width, canvas.height - 290);
+
+    ctx.save();
+    ctx.translate(-Math.floor(camX), 0);
+
+    // Items
+    items.forEach(it => {
+        if (it.type === 'pot') {
+            ctx.fillStyle = '#00e5ff'; ctx.beginPath(); ctx.arc(it.x, it.y - 10, 10, 0, Math.PI * 2); ctx.fill();
+        } else if (it.type === 'meat') {
+            ctx.fillStyle = '#ff6b6b'; ctx.fillRect(it.x - 12, it.y - 14, 24, 12);
+        } else if (it.type === 'dragon') {
+            ctx.fillStyle = '#f97316'; ctx.fillRect(it.x - 28, it.y - 36, 56, 36);
+            ctx.fillStyle = '#ffd700'; ctx.font = "900 10px 'Orbitron'"; ctx.fillText("MOUNT!", it.x - 22, it.y - 42);
+        }
+    });
+
+    // Depth-Sort Player & Enemies by Y
+    const actors = [
+        { isPlayer: true, y: player.y },
+        ...enemies.map(e => ({ isPlayer: false, y: e.y, ref: e }))
+    ].sort((a, b) => a.y - b.y);
+
+    actors.forEach(act => {
+        if (act.isPlayer) {
+            if (player.invuln % 4 >= 2) return;
+            const py = player.y - player.z;
+            // Ground Shadow
+            ctx.fillStyle = 'rgba(0,0,0,0.45)';
+            ctx.beginPath(); ctx.ellipse(player.x, player.y, 20, 7, 0, 0, Math.PI * 2); ctx.fill();
+
+            if (player.riding) {
+                // Rideable Fire Dragon
+                ctx.fillStyle = '#ea580c';
+                ctx.fillRect(player.x - 32, py - 38, 64, 34);
+                ctx.fillStyle = '#ffd700';
+                ctx.fillRect(player.x + player.dir * 26, py - 48, 22, 18);
+            }
+
+            const heroY = player.riding ? py - 32 : py;
+            ctx.fillStyle = h.color;
+            ctx.fillRect(player.x - 14, heroY - 62, 28, 62);
+            ctx.fillStyle = h.hair;
+            ctx.fillRect(player.x - 14, heroY - 66, 28, 12);
+
+            // Weapon Slash Arc
+            if (player.atkTimer > 0 && !player.riding) {
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(player.x + player.dir * 14, heroY - 46, player.dir * 58, 10);
+            }
+        } else {
+            const e = act.ref;
+            ctx.fillStyle = 'rgba(0,0,0,0.45)';
+            ctx.beginPath(); ctx.ellipse(e.x, e.y, 18, 6, 0, 0, Math.PI * 2); ctx.fill();
+
+            ctx.fillStyle = e.flash % 2 === 1 ? '#ffffff' : e.col;
+            ctx.fillRect(e.x - e.w / 2, e.y - e.h, e.w, e.h);
+
+            // Enemy HP Bar
+            ctx.fillStyle = '#111'; ctx.fillRect(e.x - 20, e.y - e.h - 12, 40, 5);
+            ctx.fillStyle = '#ff2a55'; ctx.fillRect(e.x - 20, e.y - e.h - 12, 40 * (e.hp / e.maxHp), 5);
+        }
+    });
+
+    fireballs.forEach(fb => {
+        ctx.fillStyle = '#ff6b00'; ctx.beginPath(); ctx.arc(fb.x, fb.y, 12, 0, Math.PI * 2); ctx.fill();
+    });
+
+    particles.forEach(pt => {
+        ctx.fillStyle = pt.col; ctx.fillRect(pt.x - 3, pt.y - 3, 6, 6);
+    });
+
+    ctx.restore();
+
+    // Full-Screen Elemental Magic Flash
+    if (magicFlash > 0) {
+        ctx.fillStyle = magicColor;
+        ctx.globalAlpha = (magicFlash / 45) * 0.55;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.globalAlpha = 1;
+        ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff'; ctx.font = "900 36px 'Orbitron'";
+        ctx.fillText(h.magicName + "!", canvas.width / 2, 180);
+    }
+
+    // HUD
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#ffd700'; ctx.font = "900 16px 'Orbitron'";
+    ctx.fillText(h.name, 22, 32);
+
+    // Health Bar
+    ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(22, 42, 200, 14);
+    ctx.fillStyle = '#00ff66'; ctx.fillRect(22, 42, 200 * Math.max(0, player.hp / player.maxHp), 14);
+
+    // Blue Magic Potion Slots
+    ctx.fillStyle = '#00e5ff'; ctx.font = "700 12px 'Orbitron'";
+    ctx.fillText(`MAGIC POTIONS: ${player.pots} / ${h.maxPots}  [PRESS C]`, 22, 76);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#ffffff'; ctx.font = "900 16px 'Orbitron'";
+    ctx.fillText(`STAGE ${stageIdx + 1}: ${st.name}`, canvas.width - 22, 32);
+    ctx.fillStyle = '#e0aaff';
+    ctx.fillText(`SCORE: ${score}`, canvas.width - 22, 58);
+
+    if (lockedX !== null && enemies.length > 0) {
+        ctx.textAlign = 'center'; ctx.fillStyle = '#ff2a55'; ctx.font = "900 18px 'Orbitron'";
+        ctx.fillText("DEFEAT ALL ENEMIES TO ADVANCE!", canvas.width / 2, 38);
+    }
+
+    if (state !== 'PLAYING') {
+        ctx.fillStyle = 'rgba(3,1,5,0.86)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = state === 'VICTORY' ? '#ffd700' : (state === 'GAMEOVER' ? '#ff2a55' : '#b026ff');
+        ctx.font = "900 48px 'Orbitron'";
+        ctx.fillText(state === 'TITLE' ? 'GOLDEN AXE' : (state === 'VICTORY' ? 'DEATH ADDER DEFEATED!' : 'FALLEN IN BATTLE'), canvas.width / 2, 210);
+        ctx.fillStyle = '#ffffff'; ctx.font = "700 19px 'Orbitron'";
+        ctx.fillText('PRESS SPACE OR ENTER TO PLAY', canvas.width / 2, 280);
+    }
+}
+
+function loop() { update(); draw(); requestAnimationFrame(loop); }
+loop();
+</script>
+</body>
+</html>
